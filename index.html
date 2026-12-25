@@ -677,11 +677,11 @@
 
     // =========================================================================
     // LOGIN & SINKRONISASI SUPABASE
-    // Isi dua nilai di bawah dari Supabase > Project Settings > API.
-    // Gunakan Project URL dan publishable key (dulu bernama anon key).
-    // JANGAN pernah memasukkan service_role key di sini.
-    // =========================================================================
-    const SB_CONFIG = { url: '', key: '' };
+
+    const SB_CONFIG = {
+            url: 'https://mgzcurkrqjaiewgolvcg.supabase.co/rest/v1/', 
+            key: 'sb_publishable_-kXjbPHoIdA3qmZsbBTJEA_flhPnUot' 
+        };
     const LS_OWNER = 'ptesol_upi_owner_v2', LS_DEL = 'ptesol_upi_deleted_v2';
     let sb = null, user = null, syncState = 'off', syncErr = '', syncing = false, syncAgain = false, lastSync = 0;
     let authTab = 'link', authMsg = '', authBad = false, noteT = null;
