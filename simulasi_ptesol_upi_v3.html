@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi PTESOL UPI, 140 Soal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f0a24; --surface: #1a1241; --surface-2: #261b5c; --border: #3b2e80;
+      --text: #f4f1ff; --muted: #b9afe3; --accent: #c4b5fd;
+      --primary: #7c3aed; --primary-hover: #6d28d9; --on-primary: #ffffff;
+      --side: #0b0720; --side-border: #20185a; --side-text: #f4f1ff; --side-muted: #a79ddb; --side-active: #7c3aed;
+      --ok: #4ade80; --ok-bg: #123524; --warn: #fcd34d; --warn-bg: #3a2c0b; --bad: #fca5a5; --bad-bg: #3d1520;
+      --focus: #c4b5fd;
+      --font: system-ui, -apple-system, "Helvetica Neue", "Noto Sans", sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { font-family: var(--font); font-size: 15px; line-height: 1.55; color: var(--text); background: radial-gradient(900px 520px at 88% -8%, rgba(139,92,246,.28), transparent 62%), var(--bg); background-attachment: fixed; }
+    h1, h2, h3, h4, p { margin: 0; }
+    h2 { font-size: 22px; line-height: 1.25; }
+    h3 { font-size: 17px; line-height: 1.3; }
+    h4 { font-size: 15px; }
+    ul, ol { margin: 0; padding-left: 20px; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .mono { font-family: var(--mono); }
+    .hidden { display: none !important; }
+
+    /* ---------- shell ---------- */
+    .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--side); color: var(--side-text); border-right: 1px solid var(--side-border); position: sticky; top: 0; height: 100vh; padding: 20px 12px; display: flex; flex-direction: column; gap: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #7c3aed, #c026d3); color: #ffffff; font-weight: 700; display: grid; place-items: center; flex: none; }
+    .brand-name { font-weight: 700; line-height: 1.2; }
+    .brand-sub { font-size: 12px; color: var(--side-muted); }
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--side-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+    .nav button:hover { background: rgba(255,255,255,.07); }
+    .nav button[aria-current="page"] { background: var(--side-active); font-weight: 600; box-shadow: none; }
+    .nav .count { margin-left: auto; font-size: 12px; color: var(--side-muted); font-family: var(--mono); }
+    .side-foot { margin-top: auto; padding: 0 8px; font-size: 12px; color: var(--side-muted); }
+    .main { padding: 24px 28px 48px; min-width: 0; }
+    .page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .page.wide { max-width: 1180px; }
+    @media (max-width: 860px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px; border-right: 0; border-bottom: 1px solid var(--side-border); }
+      .brand-sub, .side-foot { display: none; }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .nav button { width: auto; }
+      .main { padding: 16px 14px 40px; }
+    }
+
+    /* ---------- komponen dasar ---------- */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+    .card.flush { padding: 0; overflow: hidden; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .stack-lg { display: flex; flex-direction: column; gap: 20px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .row.between { justify-content: space-between; }
+    .page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px; }
+    .page-head > .stack { min-width: 0; flex: 1 1 280px; gap: 4px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease; }
+    .btn:hover { background: var(--surface-2); }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    .btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn.danger { color: var(--bad); }
+    .btn.sm { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+    .btn[disabled] { opacity: .45; cursor: not-allowed; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
+    .tag.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+    .tag.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+    .tag.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+    select, input[type=text], input[type=email], input[type=password], input[type=search], textarea { font: inherit; font-size: 14px; min-height: 40px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); max-width: 100%; }
+    .notice { padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); font-size: 14px; }
+    .notice.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+    .empty { text-align: center; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--surface-2); }
+    tr:last-child td { border-bottom: 0; }
+    .scroll-x { overflow-x: auto; }
+    td.num { text-align: right; font-family: var(--mono); }
+    th.num { text-align: right; }
+
+    /* ---------- beranda ---------- */
+    .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+    .mode { text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; }
+    .mode:hover { border-color: var(--primary); background: var(--surface-2); }
+    .mode strong { font-size: 16px; }
+    .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+    .parts > div { border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px; background: var(--surface); }
+
+    /* ---------- tes ---------- */
+    .toolbar { position: sticky; top: 0; z-index: 5; background: #0f0a24; padding: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+    .toolbar .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tabs button { min-height: 36px; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .tabs button:hover { background: var(--surface-2); }
+    .tabs button[aria-selected="true"] { background: var(--primary); color: var(--on-primary); }
+    html { scroll-padding-top: 130px; }
+    @media (max-width: 620px) { .rng, .lg { display: none; } .toolbar .bar { padding: 6px; gap: 6px; } .tabs button { padding: 6px 10px; } html { scroll-padding-top: 110px; } }
+    .timer { font-family: var(--mono); font-weight: 700; min-width: 64px; text-align: center; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; }
+    .timer.low { color: var(--bad); border-color: var(--bad); }
+    .progress-track { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--primary); }
+    .navpanel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .navgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+    .navgrid button { min-height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .navgrid button.done { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+    .navgrid button.flag { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+    .navgrid button.cur { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--border); }
+    .passage { overflow-y: auto; max-height: 46vh; }
+    .testbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+    .testbody.split { grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 1360px) { .testbody.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .passage { max-height: calc(100vh - 190px); } }
+    .passage p { margin-bottom: 12px; line-height: 1.75; }
+    .qhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .qprompt { font-size: 17px; line-height: 1.65; margin-bottom: 16px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; }
+    .opt:hover { border-color: var(--primary); }
+    .opt .let { flex: none; width: 26px; height: 26px; border-radius: 6px; background: var(--surface-2); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+    .opt[aria-pressed="true"] { border-color: var(--primary); background: var(--surface-2); }
+    .opt[aria-pressed="true"] .let { background: var(--primary); color: var(--on-primary); }
+    .opt.right { border-color: var(--ok); background: var(--ok-bg); }
+    .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .opt.static { cursor: default; }
+    .opt.static:hover { border-color: var(--border); }
+    .opt.right:hover { border-color: var(--ok); } .opt.wrong:hover { border-color: var(--bad); }
+    .qfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .audio { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--surface-2); margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .transcript { padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 14px; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .explain { margin-top: 16px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .we-seg { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; margin: 0 2px; }
+    .we-text { border-bottom: 2px solid var(--primary); font-weight: 600; }
+    .we-badge { font-size: 11px; font-weight: 700; color: var(--primary); }
+
+    /* ---------- hasil & analisis ---------- */
+    .score-box { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+    .score-big { font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+    .split2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; }
+    .bench { display: flex; flex-direction: column; gap: 8px; }
+    .bench > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+    .toprow { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(90px, 1fr) 56px auto; gap: 8px 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .toprow:last-child { border-bottom: 0; }
+    .toprow .tname { min-width: 0; }
+    .bar-track { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--ok); }
+    .bar-fill.warn { background: #d97706; } .bar-fill.bad { background: var(--bad); }
+    @media (max-width: 620px) { .toprow { grid-template-columns: minmax(0, 1fr) auto; } .toprow .bar-track { grid-column: 1 / -1; } }
+    .advice { display: flex; flex-direction: column; gap: 10px; }
+    .advice ol { display: flex; flex-direction: column; gap: 4px; }
+
+    /* ---------- riwayat & review ---------- */
+    .hist { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; align-items: center; padding: 16px; border-bottom: 1px solid var(--border); }
+    .hist:last-child { border-bottom: 0; }
+    .hist-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .hist-score { font-size: 28px; font-weight: 700; line-height: 1; }
+    @media (max-width: 720px) { .hist { grid-template-columns: minmax(0, 1fr); } }
+    .filters { display: flex; flex-wrap: wrap; gap: 12px; }
+    .filters label.field { flex: 1 1 180px; min-width: 0; }
+    .filters select { width: 100%; min-width: 0; }
+    .rev { padding: 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .rev:last-child { border-bottom: 0; }
+    details > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+    dialog { border: 1px solid var(--border); border-radius: 10px; padding: 24px; max-width: 460px; width: calc(100% - 32px); background: var(--surface); color: var(--text); }
+    dialog::backdrop { background: rgba(0, 0, 0, .5); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    @media print { .sidebar, .btn-row, .toolbar { display: none !important; } .app { display: block; } }
+
+    /* ---------- desain dashboard gelap (mengikuti referensi) ---------- */
+    .sidebar { gap: 18px; }
+    .sidebar svg, .acct svg, .stat svg { flex: none; }
+    .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .acct { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid var(--side-border); border-radius: 10px; background: rgba(255,255,255,.04); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color 150ms ease; }
+    .acct:hover { background: rgba(255,255,255,.08); }
+    .av { width: 30px; height: 30px; border-radius: 8px; background: #3b2c86; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; text-transform: uppercase; }
+    .acct-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+    .acct-t strong, .acct-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    .acct-t span { color: var(--side-muted); font-size: 12px; }
+    .grp { font-size: 12px; color: var(--side-muted); padding: 0 12px; margin-bottom: -10px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; max-width: 1180px; margin: 0 auto 16px; font-size: 13px; }
+    .crumb { display: flex; align-items: center; gap: 8px; color: var(--muted); min-width: 0; }
+    .crumb strong { color: var(--text); }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+    .link { background: none; border: 0; color: var(--text); text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 2px; min-height: 32px; }
+    .link:hover { color: var(--accent); }
+    .hero { position: relative; overflow: hidden; border-radius: 20px; padding: 32px; border: 1px solid rgba(255,255,255,.2); background: linear-gradient(120deg, #2b1a82 0%, #5632d4 52%, #a24ad6 100%); display: flex; flex-direction: column; gap: 14px; }
+    .hero::after { content: ""; position: absolute; right: -140px; top: -70px; width: 560px; height: 320px; border: 1px solid rgba(255,255,255,.22); border-radius: 50%; transform: rotate(-16deg); pointer-events: none; }
+    .hero > * { position: relative; z-index: 1; }
+    .hero-tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #e9defe; }
+    .hero h1 { margin: 0; font-size: 52px; line-height: 1.05; letter-spacing: -0.02em; color: #fff; }
+    .hero p { color: #e9defe; max-width: 52ch; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-top: 8px; }
+    .stat { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px; border-radius: 16px; background: rgba(15, 8, 50, .38); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(6px); text-align: center; }
+    .stat .ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.14); color: #fff; }
+    .stat .lbl { font-size: 13px; color: #e9defe; }
+    .stat .val { font-size: 34px; font-weight: 700; line-height: 1.1; color: #fff; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+    .pill:hover { border-color: var(--accent); }
+    .pill[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .pill .n { font-family: var(--mono); font-size: 12px; opacity: .85; }
+    .toolrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+    .searchbox { flex: 1 1 220px; max-width: 320px; min-width: 0; border-radius: 999px !important; padding-left: 16px !important; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+    .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; transition: border-color 150ms ease; }
+    .tcard:hover { border-color: var(--accent); }
+    .tcard h4 { font-size: 18px; }
+    .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .mini > div { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; min-width: 0; }
+    .mini small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini strong { font-size: 16px; }
+    .tcard .btn-row { margin-top: auto; }
+    .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tabs-auth { display: flex; flex-wrap: wrap; gap: 8px; }
+    @media (max-width: 860px) {
+      .hero { padding: 22px; } .hero h1 { font-size: 36px; }
+      .acct { width: auto; flex: 1 1 200px; } .grp, .side-sec { display: none; }
+      .sidebar { gap: 10px 16px; }
+    }
+
+    #main:focus { outline: none; }
+
+    .brand { padding: 0 8px; }
+    .side-foot p + p { margin-top: 8px; }
+    .credit { color: var(--text); font-weight: 600; }
+    .site-foot { display: none; max-width: 1180px; margin: 32px auto 0; padding-top: 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+    @media (max-width: 860px) { .site-foot { display: block; } }
+    .voices { border-top: 1px solid var(--border); padding-top: 10px; }
+    .vrow { display: flex; flex-wrap: wrap; gap: 12px; }
+    .vrow label.field { flex: 1 1 200px; min-width: 0; }
+    .vrow select { width: 100%; min-width: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="side"></aside>
+  <main class="main">
+    <div class="topbar" id="topbar"></div>
+    <div id="main" tabindex="-1"></div>
+    <footer class="site-foot">Developed by Raditio Bima Armanda</footer>
+  </main>
+</div>
+<dialog id="dlg"></dialog>
+<div class="sr" id="live" aria-live="polite"></div>
+<script>
+    // =========================================================================
+    // 1. OFFICIAL ETS TOEFL ITP / PTESOL UPI RAW-TO-SCALED LOOKUP TABLES
+    // =========================================================================
+    const SCALE_S1 = [
+      24,25,26,27,28,29,30,31,32,32,33,35,37,37,38,39,41,41,42,43,
+      44,45,45,46,47,47,48,48,49,49,50,51,51,52,52,53,54,54,55,56,
+      57,57,58,59,60,61,62,63,65,66,68
+    ]; // index 0..50
+    const SCALE_S2 = [
+      20,20,21,22,23,25,26,27,29,31,33,35,36,37,38,40,40,41,42,43,
+      44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,60,61,63,65,67,68
+    ]; // index 0..40
+    const SCALE_S3 = [
+      21,22,23,23,24,25,26,27,28,28,29,30,31,32,34,35,36,37,38,39,
+      40,41,42,43,43,44,45,46,46,47,48,48,49,50,51,52,52,53,54,54,
+      55,56,57,58,59,60,61,63,65,66,67
+    ]; // index 0..50
+
+    // =========================================================================
+    // 2. EXTENDED LISTENING SCRIPTS (PART B & PART C)
+    // =========================================================================
+    const LISTENING_GROUPS = {
+      conv1: {
+        title: "Part B — Conversation 1 (Questions 31–34)",
+        script: [
+          "Woman: Excuse me, could you tell me how to get to Reynolds Hall? I think I'm completely lost.",
+          "Man: Sure! Reynolds Hall is the Art Building, right? You're actually pretty close. Just walk straight down this path past the Science Center, then turn left at the fountain. It's the red-brick building right across from the main library.",
+          "Woman: Oh, great! I'm hoping to catch the student photography and painting exhibit before it closes at five.",
+          "Man: Oh, I went to that exhibit yesterday! The oil paintings on the second floor are incredible, especially the landscape series by a senior named Maya Lin.",
+          "Woman: Really? That's actually why I'm going—my roommate has two watercolors in that show too. Is there an admission fee?",
+          "Man: No, it's completely free for students with an ID, and they even have a small reception with refreshments on Friday afternoon."
+        ]
+      },
+      conv2: {
+        title: "Part B — Conversation 2 (Questions 35–38)",
+        script: [
+          "Man: Hey Sarah, why are you carrying such a massive stack of books across the quad?",
+          "Woman: I'm heading to the campus bookstore to sell back my textbooks from last semester. Finals are over, and I could really use the extra cash.",
+          "Man: Good luck with that. I tried selling my biology textbook there yesterday, and they only offered me fifteen dollars for a book that cost ninety.",
+          "Woman: Ouch, that's rough. Why did they offer so little?",
+          "Man: They said the professor is switching to a newer edition next fall, so the bookstore won't be buying many copies of the old one. You might have better luck posting them on the student bulletin board.",
+          "Woman: Thanks for the tip! By the way, are you still coming to the fencing club practice tonight at seven?",
+          "Man: Definitely! I finally got my new mask and foil, so I'm ready to practice."
+        ]
+      },
+      talk1: {
+        title: "Part C — Talk 1: History of Science Fiction Films (Questions 39–42)",
+        script: [
+          "Professor: Good morning, everyone. Today in Film Studies, we're tracing the early evolution of science fiction cinema. Many students assume sci-fi movies began in the 1950s, but the genre actually dates back to the very dawn of filmmaking.",
+          "In 1902, French magician and filmmaker Georges Méliès released 'A Trip to the Moon,' a silent short film famous for its iconic image of a rocket landing in the eye of the man in the moon. Méliès used clever camera tricks like stop-motion and double exposure to create the first special effects.",
+          "Fast forward to 1936, when British author H.G. Wells wrote the screenplay for 'Things to Come.' Unlike earlier fantasy-driven shorts, Wells's film offered a serious, ambitious vision of a century of future war, technological collapse, and eventual scientific utopia.",
+          "However, it was the 1950s that became known as the Golden Age of science fiction cinema. Driven by Cold War anxieties about nuclear weapons and the dawn of the Space Race, Hollywood produced classics like 'The Day the Earth Stood Still' and 'Forbidden Planet,' blending cautionary social commentary with groundbreaking visual effects."
+        ]
+      },
+      talk2: {
+        title: "Part C — Talk 2: Earthship Architecture (Questions 43–46)",
+        script: [
+          "Lecturer: Welcome to our seminar on sustainable architecture. Today we're examining a radical off-grid housing design known as the 'Earthship,' pioneered in the 1970s by architect Michael Reynolds in Taos, New Mexico.",
+          "What makes an Earthship unique is that it is constructed primarily from recycled materials. The thick, load-bearing walls are built by packing soil tightly into discarded automobile tires, which are then plastered over with adobe mud. Non-structural interior walls often incorporate recycled glass bottles and aluminum cans.",
+          "Because these tire walls have tremendous thermal mass, they absorb heat from the sun during the day and release it slowly at night, keeping the interior comfortable year-round without conventional heating or air conditioning.",
+          "Furthermore, Earthships are designed to be completely self-sufficient. They harvest rainwater from their roofs, filter it for drinking and washing, reuse greywater to irrigate indoor food-producing greenhouses, and generate electricity through rooftop solar panels."
+        ]
+      },
+      talk3: {
+        title: "Part C — Talk 3: Lunar vs. Solar Eclipses (Questions 47–50)",
+        script: [
+          "Professor: In today's astronomy lecture, let's clarify the key differences between solar eclipses and lunar eclipses, as students often confuse their mechanics and viewing safety.",
+          "A solar eclipse occurs during a new moon when the Moon passes directly between the Earth and the Sun, casting a relatively narrow shadow onto Earth's surface. Because that shadow is small, totality is only visible from a narrow path on Earth and lasts just a few minutes.",
+          "In contrast, a lunar eclipse happens during a full moon when the Earth moves directly between the Sun and the Moon, causing Earth's much larger shadow to fall across the Moon. As a result, a lunar eclipse can be seen from anywhere on the night side of Earth and can last for several hours.",
+          "During a total lunar eclipse, the Moon often turns a coppery red—a 'blood moon'—because Earth's atmosphere bends longer red wavelengths of sunlight toward the Moon. Finally, remember safety: while you must never look directly at a partial solar eclipse without certified solar filters, a lunar eclipse is completely safe to observe with the naked eye or standard binoculars."
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 3. READING PASSAGES (5 COMPLETE ACADEMIC PASSAGES)
+    // =========================================================================
+    const PASSAGES = [
+      {
+        id: 1,
+        topic: "Biology",
+        title: "Bioluminescence in Deep-Sea Organisms",
+        paragraphs: [
+          "[1] Beneath the sunlit surface layers of the ocean lies the mesopelagic and bathypelagic zones, a vast realm of perpetual twilight and absolute darkness. Remarkably, this seemingly inhospitable environment is illuminated by living light. Bioluminescence—the biochemical production and emission of light by living organisms—is extraordinarily common in the deep sea; marine biologists estimate that more than 75 percent of deep-water animals possess the ability to generate their own glow.",
+          "[2] The phenomenon is driven by a chemical reaction between a light-emitting molecule called luciferin and an enzyme known as luciferase in the presence of oxygen. Because this reaction releases almost no heat, it is often referred to as 'cold light,' achieving an energy efficiency far surpassing that of human-made incandescent bulbs. Most deep-sea organisms emit blue or blue-green light because those shorter wavelengths travel farthest through seawater, whereas red light is rapidly absorbed.",
+          "[3] Deep-sea creatures deploy bioluminescence for a diverse array of survival strategies. Predators such as the deep-sea anglerfish dangle a glowing lure filled with symbiotic bioluminescent bacteria in front of their jaws to attract unsuspecting prey. Conversely, many squid and shrimp use light defensively: when startled, they eject a luminous cloud of mucus to blind and confuse attackers, much like shallow-water octopuses release dark ink.",
+          "[4] Another sophisticated tactic is counter-illumination. Hatchetfish and certain lanternfish possess rows of light-producing organs called photophores along their bellies. By matching the intensity and color of the faint sunlight filtering down from above, these fish erase their own silhouettes, rendering themselves virtually invisible to predators looking upward from the abyss below."
+        ]
+      },
+      {
+        id: 2,
+        topic: "Art & Architecture",
+        title: "The Chicago School and the Birth of the Skyscraper",
+        paragraphs: [
+          "[1] Following the catastrophic Great Chicago Fire of 1871, which destroyed much of the city's central business district, Chicago became an unprecedented laboratory for architectural innovation. Rising land values in the crowded downtown core created intense economic pressure to build upward rather than outward. Yet traditional masonry construction posed a severe physical barrier: the taller a stone or brick building grew, the thicker its ground-floor walls had to be to support the immense weight above, leaving little rentable space.",
+          "[2] A pioneering group of architects and engineers known as the Chicago School solved this dilemma in the 1880s by introducing the internal steel-frame skeleton. Pioneered by William Le Baron Jenney in the Home Insurance Building (1885), this structural cage carried the entire load of the building, liberating exterior walls from their weight-bearing role. Consequently, architects could wrap buildings in thin 'curtain walls' featuring expansive plate-glass windows—later dubbed 'Chicago windows'—that flooded offices with natural daylight.",
+          "[3] Equally vital to the skyscraper's ascent was Elisha Otis's invention of the safety elevator, which reassured tenants that upper floors were both accessible and secure. Combined with improved fireproofing techniques using terra-cotta tiles around steel beams, commercial towers rapidly soared past ten, then twenty stories.",
+          "[4] Among the movement's most influential theorists was Louis Sullivan, who articulated the famous maxim 'form ever follows function.' Sullivan argued that a tall office building should candidly express its internal steel structure and commercial purpose rather than disguise itself behind historical European ornaments. His Carson, Pirie, Scott Building exemplifies this modern aesthetic, laying the groundwork for twentieth-century international modernism."
+        ]
+      },
+      {
+        id: 3,
+        topic: "U.S. History",
+        title: "The Transcontinental Railroad and Economic Transformation",
+        paragraphs: [
+          "[1] Before the mid-nineteenth century, traveling from the eastern United States to California was an arduous and perilous undertaking. Pioneers either endured a six-month overland trek by covered wagon across prairies and mountains or risked a lengthy sea voyage around the southern tip of South America. The completion of the First Transcontinental Railroad on May 10, 1869, when the Union Pacific and Central Pacific lines met at Promontory Summit, Utah, compressed that grueling journey into a single week.",
+          "[2] Constructing nearly 1,900 miles of track demanded colossal financial investment and grueling human labor. Congress authorized generous federal land grants and low-interest loans through the Pacific Railway Acts to incentivize private corporations. On the ground, the workforce was remarkably diverse: the Union Pacific relied heavily on Irish immigrants and Civil War veterans laying track westward across the Great Plains, while the Central Pacific employed thousands of Chinese laborers who performed the hazardous work of blasting tunnels through the solid granite of the Sierra Nevada mountains.",
+          "[3] The economic repercussions were swift and profound. Eastern factories gained direct access to western raw materials such as timber, silver, and cattle, while western farmers and ranchers could ship agricultural surpluses to populous eastern markets. Towns sprang up almost overnight along the rail corridors, transforming isolated territories into bustling commercial hubs.",
+          "[4] Nevertheless, the railroad's triumph carried a heavy human and environmental cost. Rapid westward expansion disrupted the migratory patterns of the vast bison herds upon which Plains Native American nations depended, accelerating the displacement of Indigenous peoples from their ancestral homelands. Thus, while the railroad forged a unified national market, it also reshaped the American West in ways that remain deeply consequential."
+        ]
+      },
+      {
+        id: 4,
+        topic: "Environmental Science",
+        title: "Urban Heat Islands and Green Infrastructure",
+        paragraphs: [
+          "[1] Anyone who has walked from a shaded suburban park into a dense metropolitan downtown on a summer afternoon has experienced the Urban Heat Island (UHI) effect. Climatologists define a UHI as a metropolitan area that is significantly warmer than its surrounding rural landscapes—often by 2 to 5 degrees Celsius during the day and even more markedly at night.",
+          "[2] The primary culprits behind this thermal disparity are surface materials and urban geometry. Dark asphalt roadways, tar roofs, and concrete sidewalks have a low albedo, meaning they absorb a large fraction of incoming solar radiation rather than reflecting it. Throughout the day, these dense materials store heat, which they slowly release after sunset, preventing cities from cooling overnight. Furthermore, the scarcity of vegetation reduces evapotranspiration—the natural cooling process by which plants release moisture into the air—while waste heat from air conditioners, vehicles, and industrial machinery compounds the warming.",
+          "[3] Elevated urban temperatures are far more than a minor inconvenience. They drive up peak electricity demand for cooling, strain power grids, accelerate the formation of ground-level ozone smog, and heighten the risk of heat-related illnesses among vulnerable populations such as the elderly.",
+          "[4] To mitigate these impacts, urban planners are increasingly turning to 'green infrastructure.' Strategies include planting extensive urban tree canopies to shade streets, installing vegetative 'green roofs' that insulate buildings and absorb rainwater, and coating pavements with high-albedo 'cool' reflective materials. Studies in cities from Singapore to Chicago demonstrate that combining vegetation with reflective surfaces can lower ambient temperatures substantially while simultaneously improving air quality and stormwater management."
+        ]
+      },
+      {
+        id: 5,
+        topic: "Anthropology & History",
+        title: "The Origins of Writing in Ancient Mesopotamia",
+        paragraphs: [
+          "[1] Long before literature, poetry, or royal chronicles existed, human writing emerged from a far more practical necessity: accounting. Around 3500 BCE in southern Mesopotamia—the fertile region between the Tigris and Euphrates rivers—rapidly growing Sumerian city-states such as Uruk faced the logistical challenge of managing vast surpluses of grain, livestock, and textiles collected by temples and palaces.",
+          "[2] Initially, administrators tracked commodities using small fired-clay tokens shaped to represent specific goods, such as a cone for a measure of grain or a disk for a sheep. Over time, scribes began pressing these tokens into wet clay envelopes, and eventually realized they could simply draw the shapes directly onto flat clay tablets with a sharpened reed stylus. These early pictographs represented concrete objects literally.",
+          "[3] As administrative needs grew more complex, pictographs evolved into cuneiform—a term derived from the Latin word 'cuneus,' meaning wedge, referring to the distinctive wedge-shaped impressions left by the reed stylus. Crucially, scribes discovered the 'rebus principle,' using a symbol not for the object it depicted, but for the sound of its spoken name. For instance, a symbol for 'arrow' (pronounced 'ti' in Sumerian) could also represent the abstract word 'life' (also pronounced 'ti').",
+          "[4] This phonetic breakthrough transformed writing from a limited bookkeeping tool into a flexible system capable of recording laws, scientific observations, diplomatic treaties, and epic narratives like the Epic of Gilgamesh. Because mastering hundreds of cuneiform signs required years of specialized schooling in institutions called 'edubbas,' literacy remained the privilege of an elite scribal class that wielded immense administrative power."
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 4. ALL 140 QUESTIONS (FULLY WRITTEN OUT, ZERO PLACEHOLDERS)
+    // =========================================================================
+    const QUESTIONS = [
+      // ==================== SECTION 1: LISTENING PART A (1-30) ====================
+      { id: 1, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: I can't believe Professor Miller assigned another twenty-page paper due next Monday.", "Man: Tell me about it! I haven't even finished the lab report for chemistry yet.", "Narrator: What does the man mean?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["He wants the woman to explain the assignment.", "He agrees that the workload is overwhelming.", "He has already finished his chemistry lab report.", "He thinks the paper is due next month."], ans: 1, exp: "'Tell me about it!' is an idiom used to express strong agreement, especially about a shared complaint." },
+      { id: 2, sec: 1, part: "Part A: Short Dialogue", script: ["Man: Are you going to the jazz concert at the student union tonight?", "Woman: I'd love to, but I've got a splitting headache and I'm way behind on my sleep.", "Narrator: What will the woman probably do tonight?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["Go to the jazz concert with the man.", "Stay home and rest.", "Study at the student union.", "See a doctor about her schedule."], ans: 1, exp: "Because she has a splitting headache and needs sleep, she will decline the concert and rest." },
+      { id: 3, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Did you manage to get a parking permit for the north lot?", "Man: No such luck. They sold out ten minutes before I got to the window.", "Narrator: What happened to the man?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["He arrived too late to buy a parking permit.", "He was lucky to get the last permit.", "He parked in the north lot without a permit.", "He waited ten minutes and got his permit."], ans: 0, exp: "'No such luck' means he was unsuccessful because permits sold out before he arrived." },
+      { id: 4, sec: 1, part: "Part A: Short Dialogue", script: ["Man: Excuse me, is this seat taken?", "Woman: Actually, my friend just stepped out to grab a coffee, but there's an empty chair right behind us.", "Narrator: What does the woman imply?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["The man may sit next to her.", "Her friend is not coming back.", "The seat next to her is already occupied.", "She would like the man to buy her coffee."], ans: 2, exp: "Her friend is sitting there and only stepped out briefly, so the seat is taken." },
+      { id: 5, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: How did your presentation in economics go this morning?", "Man: Well, my slides froze halfway through, so I had to wing the rest of it from memory.", "Narrator: What does the man mean?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["He canceled his presentation.", "He improvised the rest of his talk.", "He forgot his slides at home.", "He delivered the presentation faster than planned."], ans: 1, exp: "To 'wing it' means to improvise without prepared notes or slides." },
+      { id: 6, sec: 1, part: "Part A: Short Dialogue", script: ["Man: Should we take the shuttle bus to the museum, or walk?", "Woman: Look at those dark clouds—I wouldn't risk walking without an umbrella.", "Narrator: What does the woman suggest?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["Taking the shuttle bus.", "Walking quickly to the museum.", "Buying an umbrella first.", "Postponing the trip to the museum."], ans: 0, exp: "Since it looks like it is about to rain and they don't have umbrellas, she suggests taking the shuttle." },
+      { id: 7, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Have you seen David lately? He hasn't been to biology lecture all week.", "Man: He came down with the flu on Tuesday, so he's been recovering at his parents' house.", "Narrator: Why has David missed class?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["He dropped the biology course.", "He is visiting his parents for a holiday.", "He is sick with the flu.", "He is studying at home for an exam."], ans: 2, exp: "'Came down with the flu' means he became ill with the flu." },
+      { id: 8, sec: 1, part: "Part A: Short Dialogue", script: ["Man: I thought you were going to apply for the summer internship in Boston.", "Woman: I was, until I saw the cost of renting an apartment there.", "Narrator: What can be inferred about the woman?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["She decided not to apply because housing is too expensive.", "She already rented an apartment in Boston.", "She was rejected from the internship.", "She plans to commute to Boston every day."], ans: 0, exp: "High rent in Boston caused her to change her mind about applying." },
+      { id: 9, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Could you look over my resume before I submit it to the career center?", "Man: Sure, leave it on my desk and I'll go through it right after lunch.", "Narrator: What will the man do?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["Submit the resume to the career center.", "Review the woman's resume after lunch.", "Have lunch with the woman.", "Write a new resume for the woman."], ans: 1, exp: "'Go through it' means to read and review it carefully." },
+      { id: 10, sec: 1, part: "Part A: Short Dialogue", script: ["Man: This coffee tastes like it's been sitting on the burner since dawn.", "Woman: That's why I always walk over to the café in the library instead.", "Narrator: What does the woman imply about the coffee?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["It is fresh and delicious.", "It is better than the library's coffee.", "It is stale and unpleasant.", "It is too expensive."], ans: 2, exp: "She agrees with the man's complaint that the coffee is stale by saying she goes elsewhere." },
+      { id: 11, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Do you think Professor Alvarez will extend the deadline for the thesis proposal?", "Man: Don't hold your breath. She's notorious for never accepting late work.", "Narrator: What does the man mean?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["The professor will probably grant an extension.", "It is very unlikely the deadline will be extended.", "The woman should ask the professor immediately.", "The professor is currently out of town."], ans: 1, exp: "'Don't hold your breath' is an idiom meaning you shouldn't expect something to happen." },
+      { id: 12, sec: 1, part: "Part A: Short Dialogue", script: ["Man: I'm thinking of switching my major from accounting to graphic design.", "Woman: Really? That's quite a leap, isn't it?", "Narrator: How does the woman react?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["She is surprised by the big change.", "She thinks both majors are very similar.", "She advises him to stay in accounting.", "She also wants to study graphic design."], ans: 0, exp: "'Quite a leap' expresses surprise at how different the two fields are." },
+      { id: 13, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Excuse me, does the campus bookstore sell lab coats?", "Man: We usually do, but we're out of stock until Friday's shipment arrives.", "Narrator: What does the man tell the woman?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["The bookstore does not carry lab coats.", "Lab coats will be available again on Friday.", "She can buy a lab coat right now.", "The shipment of lab coats was canceled."], ans: 1, exp: "They are currently out of stock, but more will arrive on Friday." },
+      { id: 14, sec: 1, part: "Part A: Short Dialogue", script: ["Man: Thanks a million for lending me your calculator for the statistics quiz.", "Woman: No problem at all. Just make sure you return it before my physics exam tomorrow at ten.", "Narrator: What does the woman ask the man to do?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["Help her study for physics.", "Give back the calculator before 10:00 tomorrow.", "Buy her a new calculator.", "Take the statistics quiz tomorrow."], ans: 1, exp: "She specifically requests the calculator back before her 10:00 physics exam." },
+      { id: 15, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Did you understand anything from today's calculus lecture?", "Man: Barely. It went completely over my head.", "Narrator: What does the man mean?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["The lecture was too loud.", "He could not understand the lecture.", "He sat in the back of the room.", "The lecture was very easy."], ans: 1, exp: "'Over my head' means too difficult to understand." },
+      { id: 16, sec: 1, part: "Part A: Short Dialogue", script: ["Man: I can't find my student ID anywhere, and I need it to check out these reference books.", "Woman: Why don't you retrace your steps? You had it when we paid for lunch in the cafeteria.", "Narrator: What does the woman suggest?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["Getting a replacement ID immediately.", "Going back to the cafeteria to look for the ID.", "Borrowing her student ID instead.", "Leaving the reference books at the desk."], ans: 1, exp: "'Retrace your steps' means go back to the places you visited, starting with the cafeteria." },
+      { id: 17, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Are you nervous about the job interview tomorrow?", "Man: A little, though I've been practicing my answers with my roommate all evening.", "Narrator: What has the man been doing?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["Preparing for his interview with his roommate.", "Helping his roommate find a job.", "Writing a cover letter.", "Trying to calm his roommate down."], ans: 0, exp: "He has been rehearsing interview answers with his roommate." },
+      { id: 18, sec: 1, part: "Part A: Short Dialogue", script: ["Man: How do you like your new apartment near the stadium?", "Woman: The rent is reasonable, but the noise on game days is driving me up the wall.", "Narrator: What does the woman mean?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["She loves watching games from her apartment.", "The noise on game days is extremely annoying.", "She is painting the walls of her apartment.", "The rent is much too high."], ans: 1, exp: "'Driving me up the wall' is an idiom meaning making someone very irritated or frustrated." },
+      { id: 19, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Would you mind turning down the music? I'm trying to concentrate on my reading.", "Man: Oh, sorry! I didn't realize it was that loud. Let me put on my headphones.", "Narrator: What will the man do?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["Turn off the music completely.", "Listen to his music using headphones.", "Move to another room.", "Help the woman with her reading."], ans: 1, exp: "He apologizes and says he will put on his headphones." },
+      { id: 20, sec: 1, part: "Part A: Short Dialogue", script: ["Man: I heard the university is renovating the old gymnasium this summer.", "Woman: It's about time! Half the lockers don't even close properly.", "Narrator: What does the woman think about the renovation?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["It is long overdue.", "It is a waste of money.", "It should be delayed until fall.", "It will take too long to finish."], ans: 0, exp: "'It's about time!' indicates she feels the renovation should have happened much earlier." },
+      { id: 21, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Should I sign up for Professor Chen's seminar on Asian History?", "Man: By all means! Everyone says it's the most engaging course in the department.", "Narrator: What does the man advise?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["She should definitely enroll in the seminar.", "She should avoid the course.", "She should audit the class first.", "She should ask other students before deciding."], ans: 0, exp: "'By all means!' is an enthusiastic way of saying 'yes, definitely.'" },
+      { id: 22, sec: 1, part: "Part A: Short Dialogue", script: ["Man: Did you get a chance to read the article I emailed you?", "Woman: I only skimmed the introduction, but I'll read the rest on the train home.", "Narrator: What has the woman done so far?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["She read the entire article carefully.", "She quickly glanced over the beginning.", "She forgot to check her email.", "She printed the article for the train."], ans: 1, exp: "'Skimmed the introduction' means she only read the beginning quickly." },
+      { id: 23, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Why is the line at the registrar's office stretching all the way out the door?", "Man: Today's the last day to add or drop classes without paying a late fee.", "Narrator: Why are so many students waiting in line?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["To pay their tuition bills.", "To change their class schedules before the deadline.", "To pick up their graduation tickets.", "To apply for financial aid."], ans: 1, exp: "It is the final day to add or drop courses without a penalty." },
+      { id: 24, sec: 1, part: "Part A: Short Dialogue", script: ["Man: I thought Mark was supposed to meet us here at three.", "Woman: He texted saying his bus got stuck in traffic, so he'll be twenty minutes late.", "Narrator: What happened to Mark?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["He missed the bus.", "He is delayed by traffic.", "He forgot about the meeting.", "He arrived twenty minutes early."], ans: 1, exp: "His bus is caught in traffic, making him 20 minutes late." },
+      { id: 25, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Can you believe how freezing it is in this auditorium?", "Man: Seriously! I'm glad I brought my sweater.", "Narrator: What do the speakers agree on?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["The auditorium is very cold.", "The lecture is boring.", "The man forgot his sweater.", "The heating system is too hot."], ans: 0, exp: "Both speakers comment on how cold the auditorium is." },
+      { id: 26, sec: 1, part: "Part A: Short Dialogue", script: ["Man: Are you still planning to drive to the coast this weekend?", "Woman: Not anymore. My car's making a strange noise, so I'm taking it to the mechanic instead.", "Narrator: Why did the woman cancel her trip?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["The weather at the coast is bad.", "Her car needs to be repaired.", "She has to work this weekend.", "Gas prices are too high."], ans: 1, exp: "Her car is making a strange noise and needs to go to the mechanic." },
+      { id: 27, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: I'm exhausted from studying. Let's call it a day.", "Man: Good idea. We can pick up where we left off tomorrow morning.", "Narrator: What are the speakers going to do?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["Stop studying for today.", "Study all night.", "Call a friend for help.", "Skip tomorrow's study session."], ans: 0, exp: "'Call it a day' means to stop working or studying for the rest of the day." },
+      { id: 28, sec: 1, part: "Part A: Short Dialogue", script: ["Man: How was the new Thai restaurant on Elm Street?", "Woman: The food was fantastic, though the service was a bit slow.", "Narrator: What did the woman say about the restaurant?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["Both the food and service were terrible.", "The food was great, but they had to wait.", "The service was fast, but the food was bland.", "The restaurant was closed."], ans: 1, exp: "She praised the food ('fantastic') but noted the service was slow." },
+      { id: 29, sec: 1, part: "Part A: Short Dialogue", script: ["Woman: Do you know if the library is open on Sunday?", "Man: Yes, from noon until midnight, though the rare books room is closed.", "Narrator: What does the man say about the library on Sunday?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["It is completely closed.", "It opens at twelve o'clock.", "Only the rare books room is open.", "It closes at noon."], ans: 1, exp: "The library is open from noon (12:00 PM) until midnight on Sunday." },
+      { id: 30, sec: 1, part: "Part A: Short Dialogue", script: ["Man: I finally passed my driver's license test on the third try!", "Woman: Way to go! That calls for a celebration.", "Narrator: What does the woman mean?"], prompt: "Listen to the dialogue and choose the best answer.", options: ["She congratulates the man.", "She wants the man to drive her somewhere.", "She thinks he should take the test again.", "She is surprised he failed."], ans: 0, exp: "'Way to go!' is an expression of congratulation and praise." },
+
+      // ==================== SECTION 1: LISTENING PART B (31-38) ====================
+      { id: 31, sec: 1, part: "Part B: Extended Conversation 1", group: "conv1", prompt: "Where is the woman trying to go?", options: ["The Science Center", "The main library", "Reynolds Hall", "The student union"], ans: 2, exp: "The woman asks for directions to Reynolds Hall (the Art Building)." },
+      { id: 32, sec: 1, part: "Part B: Extended Conversation 1", group: "conv1", prompt: "How does the man tell her to get there?", options: ["Turn right at the library and cross the street.", "Walk past the Science Center and turn left at the fountain.", "Go through the Science Center to the second floor.", "Walk behind the fountain and turn right."], ans: 1, exp: "He instructs her to walk straight past the Science Center and turn left at the fountain." },
+      { id: 33, sec: 1, part: "Part B: Extended Conversation 1", group: "conv1", prompt: "Why is the woman especially interested in visiting the exhibit?", options: ["She is writing a review for the campus paper.", "Her roommate has artwork displayed in the show.", "She wants to buy an oil painting.", "Her professor required her to attend."], ans: 1, exp: "She mentions her roommate has two watercolors in the exhibit." },
+      { id: 34, sec: 1, part: "Part B: Extended Conversation 1", group: "conv1", prompt: "What does the man say about admission to the exhibit?", options: ["It costs five dollars for students.", "It is only open on Friday afternoons.", "It is free for students with an ID.", "Tickets must be reserved online."], ans: 2, exp: "The man confirms it is completely free for students with an ID." },
+
+      { id: 35, sec: 1, part: "Part B: Extended Conversation 2", group: "conv2", prompt: "Where is Sarah going with her stack of books?", options: ["To the main library to return them.", "To the campus bookstore to sell them back.", "To her professor's office.", "To the fencing club."], ans: 1, exp: "Sarah says she is heading to the campus bookstore to sell back last semester's textbooks." },
+      { id: 36, sec: 1, part: "Part B: Extended Conversation 2", group: "conv2", prompt: "Why did the bookstore offer the man so little for his biology textbook?", options: ["The book was damaged.", "The bookstore already had too many copies.", "A newer edition will be used next fall.", "He lost the original receipt."], ans: 2, exp: "The professor is switching to a newer edition next fall, reducing demand for the old one." },
+      { id: 37, sec: 1, part: "Part B: Extended Conversation 2", group: "conv2", prompt: "What alternative does the man suggest for selling textbooks?", options: ["Selling them online.", "Posting them on the student bulletin board.", "Donating them to the library.", "Giving them to freshmen."], ans: 1, exp: "He suggests posting them on the student bulletin board." },
+      { id: 38, sec: 1, part: "Part B: Extended Conversation 2", group: "conv2", prompt: "What will both speakers probably do at seven o'clock tonight?", options: ["Attend fencing club practice.", "Study for finals together.", "Go to the bookstore.", "Have dinner across the quad."], ans: 0, exp: "Sarah asks if he's coming to fencing club practice at seven, and he says 'Definitely!'" },
+
+      // ==================== SECTION 1: LISTENING PART C (39-50) ====================
+      { id: 39, sec: 1, part: "Part C: Academic Talk 1", group: "talk1", prompt: "What is the main topic of the lecture?", options: ["The biography of H.G. Wells", "The early history of science fiction films", "Modern computer-generated special effects", "French silent comedy films"], ans: 1, exp: "The professor traces the early evolution of science fiction cinema from 1902 through the 1950s." },
+      { id: 40, sec: 1, part: "Part C: Academic Talk 1", group: "talk1", prompt: "According to the professor, what was notable about Georges Méliès's 1902 film?", options: ["It was the first film with synchronized sound.", "It pioneered early special effects like stop-motion.", "It was written by H.G. Wells.", "It focused on Cold War nuclear anxiety."], ans: 1, exp: "Méliès used camera tricks like stop-motion and double exposure to create the first special effects." },
+      { id: 41, sec: 1, part: "Part C: Academic Talk 1", group: "talk1", prompt: "How did 'Things to Come' (1936) differ from earlier science fiction shorts?", options: ["It was a serious vision of future war and scientific utopia.", "It was filmed entirely on location.", "It was much shorter and humorous.", "It featured alien invasions."], ans: 0, exp: "Unlike earlier fantasy-driven shorts, Wells's film offered a serious, ambitious vision of the future." },
+      { id: 42, sec: 1, part: "Part C: Academic Talk 1", group: "talk1", prompt: "What historical factors influenced the 1950s Golden Age of sci-fi cinema?", options: ["The Great Depression and silent film technology", "Cold War nuclear fears and the Space Race", "World War I and European art movements", "The invention of television and color film"], ans: 1, exp: "The professor attributes the 1950s boom to Cold War anxieties about nuclear weapons and the Space Race." },
+
+      { id: 43, sec: 1, part: "Part C: Academic Talk 2", group: "talk2", prompt: "What is an 'Earthship'?", options: ["A spacecraft designed for Mars", "A sustainable, off-grid home made from recycled materials", "An underground nuclear bunker", "A traditional wooden cabin"], ans: 1, exp: "Earthships are radical off-grid homes built primarily from recycled materials." },
+      { id: 44, sec: 1, part: "Part C: Academic Talk 2", group: "talk2", prompt: "What material forms the main load-bearing walls of an Earthship?", options: ["Steel beams and glass", "Soil-packed discarded automobile tires", "Reinforced concrete blocks", "Recycled plastic lumber"], ans: 1, exp: "Load-bearing walls are made by packing soil tightly into discarded automobile tires." },
+      { id: 45, sec: 1, part: "Part C: Academic Talk 2", group: "talk2", prompt: "How do Earthships maintain comfortable indoor temperatures without conventional HVAC?", options: ["By burning wood in central fireplaces", "Through the high thermal mass of their thick tire walls", "By pumping cold groundwater through the floors", "By using underground geothermal turbines"], ans: 1, exp: "The thick tire walls have tremendous thermal mass, absorbing heat by day and releasing it slowly at night." },
+      { id: 46, sec: 1, part: "Part C: Academic Talk 2", group: "talk2", prompt: "How is greywater used inside an Earthship?", options: ["It is immediately pumped into city sewers.", "It is used to irrigate indoor food-producing greenhouses.", "It is boiled to generate steam power.", "It is stored for firefighting."], ans: 1, exp: "Earthships reuse greywater to irrigate indoor food-producing greenhouses." },
+
+      { id: 47, sec: 1, part: "Part C: Academic Talk 3", group: "talk3", prompt: "When does a solar eclipse occur?", options: ["During a full moon when Earth is between the Sun and Moon", "During a new moon when the Moon passes between Earth and the Sun", "Only during the winter solstice", "Whenever the Moon turns red"], ans: 1, exp: "A solar eclipse occurs during a new moon when the Moon passes directly between Earth and the Sun." },
+      { id: 48, sec: 1, part: "Part C: Academic Talk 3", group: "talk3", prompt: "Why can a lunar eclipse be seen from a much wider area than a solar eclipse?", options: ["The Moon is much brighter than the Sun.", "Earth's shadow is much larger than the Moon's shadow.", "Lunar eclipses only happen in the summer.", "The Sun moves closer to Earth during a lunar eclipse."], ans: 1, exp: "Earth casts a much larger shadow across the Moon, making it visible from anywhere on Earth's night side." },
+      { id: 49, sec: 1, part: "Part C: Academic Talk 3", group: "talk3", prompt: "What causes the Moon to appear coppery red during a total lunar eclipse?", options: ["Dust storms on the Moon's surface", "Earth's atmosphere bending red wavelengths of sunlight toward the Moon", "Volcanic eruptions on Earth", "Heat radiating from the Moon's core"], ans: 1, exp: "Earth's atmosphere refracts (bends) longer red wavelengths of sunlight onto the Moon." },
+      { id: 50, sec: 1, part: "Part C: Academic Talk 3", group: "talk3", prompt: "What safety advice does the professor give regarding eclipses?", options: ["Never look at a lunar eclipse without solar filters.", "Both solar and lunar eclipses require telescopes.", "A lunar eclipse is completely safe to watch with the naked eye.", "Sunglasses are sufficient for viewing a partial solar eclipse."], ans: 2, exp: "The professor states a lunar eclipse is completely safe to observe with the naked eye or standard binoculars." },
+
+      // ==================== SECTION 2: STRUCTURE PART A (51-65) ====================
+      { id: 51, sec: 2, part: "Part A: Structure", prompt: "________ the invention of the printing press in the fifteenth century, books were painstakingly copied by hand.", options: ["Prior to", "Because of", "In spite of", "Instead of"], ans: 0, exp: "'Prior to' (before) correctly establishes the chronological relationship before the printing press existed." },
+      { id: 52, sec: 2, part: "Part A: Structure", prompt: "Not only ________ a brilliant physicist, but Marie Curie was also the first person to win two Nobel Prizes.", options: ["she was", "was she", "is she", "she has been"], ans: 1, exp: "When a negative/restrictive adverbial ('Not only') begins a sentence, subject-auxiliary inversion is required: 'was she'." },
+      { id: 53, sec: 2, part: "Part A: Structure", prompt: "The Amazon River, ________ flows across northern South America, discharges more water than any other river on Earth.", options: ["that", "which", "what", "where"], ans: 1, exp: "A non-restrictive relative clause set off by commas requires 'which', never 'that'." },
+      { id: 54, sec: 2, part: "Part A: Structure", prompt: "________ rapidly in recent decades, renewable energy technologies have become cost-competitive with fossil fuels.", options: ["Having advanced", "Advanced", "To advance", "Advance"], ans: 0, exp: "A perfect participial phrase ('Having advanced') shows an active action completed prior to the main clause." },
+      { id: 55, sec: 2, part: "Part A: Structure", prompt: "The committee recommended that the new environmental policy ________ implemented before the end of the fiscal year.", options: ["is", "was", "be", "will be"], ans: 2, exp: "After verbs of recommendation ('recommended that'), the mandative subjunctive uses the base verb 'be'." },
+      { id: 56, sec: 2, part: "Part A: Structure", prompt: "Rarely ________ such a well-preserved fossil of an early feathered dinosaur been uncovered.", options: ["has", "have", "is", "was"], ans: 0, exp: "Negative adverb 'Rarely' at the start triggers inversion; the singular subject 'a well-preserved fossil' requires 'has'." },
+      { id: 57, sec: 2, part: "Part A: Structure", prompt: "The more closely astronomers study exoplanets, ________ they discover about the diversity of planetary systems.", options: ["the most", "more", "the more", "much more"], ans: 2, exp: "Double comparative structure requires 'The more ..., the more ...'." },
+      { id: 58, sec: 2, part: "Part A: Structure", prompt: "________ of the two candidates had prior experience managing a municipal budget.", options: ["None", "Neither", "Both", "Any"], ans: 1, exp: "'Neither' is used for two items and takes a singular verb ('had' works, and 'Neither of the two' is standard)." },
+      { id: 59, sec: 2, part: "Part A: Structure", prompt: "Constructed in the early twentieth century, ________.", options: ["the Panama Canal revolutionized global maritime trade", "global maritime trade was revolutionized by the Panama Canal", "ships could cross between oceans via the Panama Canal", "engineers designed the Panama Canal to save time"], ans: 0, exp: "To avoid a dangling modifier, the subject immediately following 'Constructed...' must be the thing constructed: 'the Panama Canal'." },
+      { id: 60, sec: 2, part: "Part A: Structure", prompt: "Photosynthesis is the biochemical process ________ green plants convert sunlight into chemical energy.", options: ["which", "by which", "that", "what"], ans: 1, exp: "'by which' (meaning 'through which') is required to connect 'process' to the complete clause." },
+      { id: 61, sec: 2, part: "Part A: Structure", prompt: "Had the expedition team brought additional oxygen tanks, they ________ the summit before the storm hit.", options: ["would reach", "will have reached", "would have reached", "reached"], ans: 2, exp: "Inverted third conditional ('Had they brought...') requires 'would have + past participle' in the main clause." },
+      { id: 62, sec: 2, part: "Part A: Structure", prompt: "Unlike ________, amphibians typically begin their lives in water and later adapt to terrestrial habitats.", options: ["reptiles", "reptiles are", "that of reptiles", "are reptiles"], ans: 0, exp: "'Unlike' is a preposition and must be followed directly by a noun phrase ('reptiles') parallel to 'amphibians'." },
+      { id: 63, sec: 2, part: "Part A: Structure", prompt: "A symphony orchestra consists of four main families of instruments: strings, woodwinds, brass, and ________.", options: ["percussive", "percussion", "to play percussion", "percussionists"], ans: 1, exp: "Parallel structure requires a noun naming the instrument family ('percussion') to match strings, woodwinds, and brass." },
+      { id: 64, sec: 2, part: "Part A: Structure", prompt: "Scientists have yet to determine ________ caused the sudden collapse of the ancient Maya city-states.", options: ["that", "what", "which", "whom"], ans: 1, exp: "A noun clause functioning as the object of 'determine' and subject of 'caused' requires 'what'." },
+      { id: 65, sec: 2, part: "Part A: Structure", prompt: "So intense ________ that firefighters had to evacuate residents within a three-mile radius.", options: ["the wildfire was", "was the wildfire", "the wildfire became", "did the wildfire"], ans: 1, exp: "'So + adjective' at the beginning of a sentence requires inversion: 'So intense was the wildfire...'." },
+
+      // ==================== SECTION 2: WRITTEN EXPRESSION PART B (66-90) ====================
+      { id: 66, sec: 2, part: "Part B: Written Expression", prompt: "Each of the <span class='we-seg'><span class='we-text'>students</span><span class='we-badge'>A</span></span> in the advanced seminar <span class='we-seg'><span class='we-text'>have</span><span class='we-badge'>B</span></span> been asked <span class='we-seg'><span class='we-text'>to submit</span><span class='we-badge'>C</span></span> a detailed <span class='we-seg'><span class='we-text'>research proposal</span><span class='we-badge'>D</span></span>.", options: ["(A) students", "(B) have", "(C) to submit", "(D) research proposal"], ans: 1, exp: "The subject 'Each' is singular, so 'have' must be 'has'." },
+      { id: 67, sec: 2, part: "Part B: Written Expression", prompt: "The museum's new wing <span class='we-seg'><span class='we-text'>features</span><span class='we-badge'>A</span></span> not only rare <span class='we-seg'><span class='we-text'>sculptures</span><span class='we-badge'>B</span></span> from antiquity <span class='we-seg'><span class='we-text'>and also</span><span class='we-badge'>C</span></span> interactive <span class='we-seg'><span class='we-text'>digital exhibits</span><span class='we-badge'>D</span></span>.", options: ["(A) features", "(B) sculptures", "(C) and also", "(D) digital exhibits"], ans: 2, exp: "The correlative conjunction is 'not only ... but also', not 'and also'." },
+      { id: 68, sec: 2, part: "Part B: Written Expression", prompt: "Although <span class='we-seg'><span class='we-text'>she</span><span class='we-badge'>A</span></span> had studied <span class='we-seg'><span class='we-text'>hardly</span><span class='we-badge'>B</span></span> for the final exam, Elena felt <span class='we-seg'><span class='we-text'>nervous</span><span class='we-badge'>C</span></span> when she entered the <span class='we-seg'><span class='we-text'>testing room</span><span class='we-badge'>D</span></span>.", options: ["(A) she", "(B) hardly", "(C) nervous", "(D) testing room"], ans: 1, exp: "'Hardly' means 'barely/almost not'; the adverb meaning 'with great effort' is 'hard'." },
+      { id: 69, sec: 2, part: "Part B: Written Expression", prompt: "The number of <span class='we-seg'><span class='we-text'>international</span><span class='we-badge'>A</span></span> tourists visiting Bali <span class='we-seg'><span class='we-text'>have</span><span class='we-badge'>B</span></span> increased <span class='we-seg'><span class='we-text'>steadily</span><span class='we-badge'>C</span></span> over the past <span class='we-seg'><span class='we-text'>five years</span><span class='we-badge'>D</span></span>.", options: ["(A) international", "(B) have", "(C) steadily", "(D) five years"], ans: 1, exp: "'The number of...' takes a singular verb ('has'), whereas 'A number of...' takes a plural verb." },
+      { id: 70, sec: 2, part: "Part B: Written Expression", prompt: "Because of <span class='we-seg'><span class='we-text'>its</span><span class='we-badge'>A</span></span> high altitude, the air in Cusco <span class='we-seg'><span class='we-text'>contains</span><span class='we-badge'>B</span></span> <span class='we-seg'><span class='we-text'>fewer</span><span class='we-badge'>C</span></span> oxygen than air at <span class='we-seg'><span class='we-text'>sea level</span><span class='we-badge'>D</span></span>.", options: ["(A) its", "(B) contains", "(C) fewer", "(D) sea level"], ans: 2, exp: "'Oxygen' is an uncountable noun, so it requires 'less' instead of 'fewer'." },
+      { id: 71, sec: 2, part: "Part B: Written Expression", prompt: "The professor explained the <span class='we-seg'><span class='we-text'>complex</span><span class='we-badge'>A</span></span> theory so <span class='we-seg'><span class='we-text'>clear</span><span class='we-badge'>B</span></span> that even <span class='we-seg'><span class='we-text'>first-year</span><span class='we-badge'>C</span></span> students <span class='we-seg'><span class='we-text'>grasped</span><span class='we-badge'>D</span></span> it immediately.", options: ["(A) complex", "(B) clear", "(C) first-year", "(D) grasped"], ans: 1, exp: "An adverb ('clearly') is needed to modify the verb 'explained', not the adjective 'clear'." },
+      { id: 72, sec: 2, part: "Part B: Written Expression", prompt: "Between the <span class='we-seg'><span class='we-text'>three</span><span class='we-badge'>A</span></span> architectural proposals, the city council <span class='we-seg'><span class='we-text'>selected</span><span class='we-badge'>B</span></span> the one that was <span class='we-seg'><span class='we-text'>most</span><span class='we-badge'>C</span></span> <span class='we-seg'><span class='we-text'>environmentally sustainable</span><span class='we-badge'>D</span></span>.", options: ["(A) three", "(B) selected", "(C) most", "(D) environmentally sustainable"], ans: 0, exp: "In formal TOEFL grammar, 'Between' is used for two items; for three or more, 'Among' is required (or 'two' instead of 'three')." },
+      { id: 73, sec: 2, part: "Part B: Written Expression", prompt: "Neither the <span class='we-seg'><span class='we-text'>director</span><span class='we-badge'>A</span></span> nor the actors <span class='we-seg'><span class='we-text'>was</span><span class='we-badge'>B</span></span> satisfied <span class='we-seg'><span class='we-text'>with</span><span class='we-badge'>C</span></span> the lighting during the <span class='we-seg'><span class='we-text'>dress rehearsal</span><span class='we-badge'>D</span></span>.", options: ["(A) director", "(B) was", "(C) with", "(D) dress rehearsal"], ans: 1, exp: "With 'neither...nor', the verb agrees with the nearer subject ('actors' is plural), so 'was' should be 'were'." },
+      { id: 74, sec: 2, part: "Part B: Written Expression", prompt: "The Sahara Desert is <span class='we-seg'><span class='we-text'>much</span><span class='we-badge'>A</span></span> <span class='we-seg'><span class='we-text'>more larger</span><span class='we-badge'>B</span></span> than <span class='we-seg'><span class='we-text'>any other</span><span class='we-badge'>C</span></span> hot desert <span class='we-seg'><span class='we-text'>in the world</span><span class='we-badge'>D</span></span>.", options: ["(A) much", "(B) more larger", "(C) any other", "(D) in the world"], ans: 1, exp: "'More larger' is a double comparative; it should simply be 'larger'." },
+      { id: 75, sec: 2, part: "Part B: Written Expression", prompt: "Despite <span class='we-seg'><span class='we-text'>of</span><span class='we-badge'>A</span></span> the heavy <span class='we-seg'><span class='we-text'>monsoon rains</span><span class='we-badge'>B</span></span>, the archaeological excavation <span class='we-seg'><span class='we-text'>continued</span><span class='we-badge'>C</span></span> without <span class='we-seg'><span class='we-text'>interruption</span><span class='we-badge'>D</span></span>.", options: ["(A) of", "(B) monsoon rains", "(C) continued", "(D) interruption"], ans: 0, exp: "'Despite' is never followed by 'of' (use either 'Despite' or 'In spite of')." },
+      { id: 76, sec: 2, part: "Part B: Written Expression", prompt: "A <span class='we-seg'><span class='we-text'>great deal</span><span class='we-badge'>A</span></span> of <span class='we-seg'><span class='we-text'>informations</span><span class='we-badge'>B</span></span> about early human migration <span class='we-seg'><span class='we-text'>has been</span><span class='we-badge'>C</span></span> gathered through <span class='we-seg'><span class='we-text'>DNA analysis</span><span class='we-badge'>D</span></span>.", options: ["(A) great deal", "(B) informations", "(C) has been", "(D) DNA analysis"], ans: 1, exp: "'Information' is an uncountable noun and has no plural '-s' form." },
+      { id: 77, sec: 2, part: "Part B: Written Expression", prompt: "The orchestra <span class='we-seg'><span class='we-text'>began</span><span class='we-badge'>A</span></span> to play <span class='we-seg'><span class='we-text'>as soon as</span><span class='we-badge'>B</span></span> the conductor <span class='we-seg'><span class='we-text'>raised</span><span class='we-badge'>C</span></span> <span class='we-seg'><span class='we-text'>their</span><span class='we-badge'>D</span></span> baton.", options: ["(A) began", "(B) as soon as", "(C) raised", "(D) their"], ans: 3, exp: "In traditional TOEFL grammar, singular 'the conductor' should be matched with 'his or her' (or 'his'), not plural 'their'." },
+      { id: 78, sec: 2, part: "Part B: Written Expression", prompt: "Benjamin Franklin was <span class='we-seg'><span class='we-text'>famous</span><span class='we-badge'>A</span></span> as a <span class='we-seg'><span class='we-text'>statesman</span><span class='we-badge'>B</span></span>, a <span class='we-seg'><span class='we-text'>scientist</span><span class='we-badge'>C</span></span>, and <span class='we-seg'><span class='we-text'>writing essays</span><span class='we-badge'>D</span></span>.", options: ["(A) famous", "(B) statesman", "(C) scientist", "(D) writing essays"], ans: 3, exp: "Parallel structure requires a noun for a person ('an essayist' or 'a writer') to match 'statesman' and 'scientist'." },
+      { id: 79, sec: 2, part: "Part B: Written Expression", prompt: "By the time the rescue <span class='we-seg'><span class='we-text'>vessel</span><span class='we-badge'>A</span></span> <span class='we-seg'><span class='we-text'>arrived</span><span class='we-badge'>B</span></span>, the stranded sailors <span class='we-seg'><span class='we-text'>already waited</span><span class='we-badge'>C</span></span> for <span class='we-seg'><span class='we-text'>nearly</span><span class='we-badge'>D</span></span> twelve hours.", options: ["(A) vessel", "(B) arrived", "(C) already waited", "(D) nearly"], ans: 2, exp: "'By the time + simple past' requires the past perfect ('had already waited' or 'had already been waiting')." },
+      { id: 80, sec: 2, part: "Part B: Written Expression", prompt: "The <span class='we-seg'><span class='we-text'>newly</span><span class='we-badge'>A</span></span> discovered species of frog is <span class='we-seg'><span class='we-text'>so</span><span class='we-badge'>B</span></span> tiny that it can <span class='we-seg'><span class='we-text'>comfortably</span><span class='we-badge'>C</span></span> sit on a <span class='we-seg'><span class='we-text'>person fingernail</span><span class='we-badge'>D</span></span>.", options: ["(A) newly", "(B) so", "(C) comfortably", "(D) person fingernail"], ans: 3, exp: "Possessive form is required: 'a person's fingernail'." },
+      { id: 81, sec: 2, part: "Part B: Written Expression", prompt: "Many <span class='we-seg'><span class='we-text'>migratory</span><span class='we-badge'>A</span></span> birds rely <span class='we-seg'><span class='we-text'>in</span><span class='we-badge'>B</span></span> Earth's magnetic field <span class='we-seg'><span class='we-text'>to navigate</span><span class='we-badge'>C</span></span> across <span class='we-seg'><span class='we-text'>vast</span><span class='we-badge'>D</span></span> oceans.", options: ["(A) migratory", "(B) in", "(C) to navigate", "(D) vast"], ans: 1, exp: "The correct prepositional idiom is 'rely on', not 'rely in'." },
+      { id: 82, sec: 2, part: "Part B: Written Expression", prompt: "The <span class='we-seg'><span class='we-text'>amount</span><span class='we-badge'>A</span></span> of <span class='we-seg'><span class='we-text'>volunteers</span><span class='we-badge'>B</span></span> who signed up for the <span class='we-seg'><span class='we-text'>coastal</span><span class='we-badge'>C</span></span> cleanup <span class='we-seg'><span class='we-text'>exceeded</span><span class='we-badge'>D</span></span> all expectations.", options: ["(A) amount", "(B) volunteers", "(C) coastal", "(D) exceeded"], ans: 0, exp: "'Volunteers' is a countable plural noun, so 'number' must be used instead of 'amount'." },
+      { id: 83, sec: 2, part: "Part B: Written Expression", prompt: "Because the <span class='we-seg'><span class='we-text'>equipment</span><span class='we-badge'>A</span></span> was <span class='we-seg'><span class='we-text'>too</span><span class='we-badge'>B</span></span> fragile, the technicians handled <span class='we-seg'><span class='we-text'>them</span><span class='we-badge'>C</span></span> with <span class='we-seg'><span class='we-text'>extreme</span><span class='we-badge'>D</span></span> care.", options: ["(A) equipment", "(B) too", "(C) them", "(D) extreme"], ans: 2, exp: "'Equipment' is singular/uncountable, so the pronoun must be 'it', not 'them'." },
+      { id: 84, sec: 2, part: "Part B: Written Expression", prompt: "The <span class='we-seg'><span class='we-text'>economic</span><span class='we-badge'>A</span></span> report <span class='we-seg'><span class='we-text'>published</span><span class='we-badge'>B</span></span> last month <span class='we-seg'><span class='we-text'>suggest</span><span class='we-badge'>C</span></span> that inflation is <span class='we-seg'><span class='we-text'>gradually</span><span class='we-badge'>D</span></span> declining.", options: ["(A) economic", "(B) published", "(C) suggest", "(D) gradually"], ans: 2, exp: "The singular subject 'The economic report' requires the singular verb 'suggests'." },
+      { id: 85, sec: 2, part: "Part B: Written Expression", prompt: "While <span class='we-seg'><span class='we-text'>visiting</span><span class='we-badge'>A</span></span> Kyoto, the tourists <span class='we-seg'><span class='we-text'>were</span><span class='we-badge'>B</span></span> <span class='we-seg'><span class='we-text'>fascinating</span><span class='we-badge'>C</span></span> by the <span class='we-seg'><span class='we-text'>centuries-old</span><span class='we-badge'>D</span></span> wooden temples.", options: ["(A) visiting", "(B) were", "(C) fascinating", "(D) centuries-old"], ans: 2, exp: "To describe how the tourists felt, use the past participle 'fascinated', not 'fascinating'." },
+      { id: 86, sec: 2, part: "Part B: Written Expression", prompt: "The <span class='we-seg'><span class='we-text'>chemical</span><span class='we-badge'>A</span></span> composition of Mars's atmosphere is <span class='we-seg'><span class='we-text'>completely</span><span class='we-badge'>B</span></span> different <span class='we-seg'><span class='we-text'>than</span><span class='we-badge'>C</span></span> <span class='we-seg'><span class='we-text'>that of</span><span class='we-badge'>D</span></span> Earth.", options: ["(A) chemical", "(B) completely", "(C) than", "(D) that of"], ans: 2, exp: "In standard academic/TOEFL English, 'different' is followed by 'from', not 'than'." },
+      { id: 87, sec: 2, part: "Part B: Written Expression", prompt: "It is <span class='we-seg'><span class='we-text'>essential</span><span class='we-badge'>A</span></span> that every applicant <span class='we-seg'><span class='we-text'>brings</span><span class='we-badge'>B</span></span> an official <span class='we-seg'><span class='we-text'>transcript</span><span class='we-badge'>C</span></span> to the <span class='we-seg'><span class='we-text'>interview</span><span class='we-badge'>D</span></span>.", options: ["(A) essential", "(B) brings", "(C) transcript", "(D) interview"], ans: 1, exp: "After 'It is essential that', the subjunctive uses the base verb 'bring', not 'brings'." },
+      { id: 88, sec: 2, part: "Part B: Written Expression", prompt: "The <span class='we-seg'><span class='we-text'>author's</span><span class='we-badge'>A</span></span> latest novel, <span class='we-seg'><span class='we-text'>which</span><span class='we-badge'>B</span></span> took five years to write, <span class='we-seg'><span class='we-text'>it</span><span class='we-badge'>C</span></span> has already been <span class='we-seg'><span class='we-text'>translated</span><span class='we-badge'>D</span></span> into twelve languages.", options: ["(A) author's", "(B) which", "(C) it", "(D) translated"], ans: 2, exp: "'it' is a redundant subject pronoun because 'The author's latest novel' is already the subject." },
+      { id: 89, sec: 2, part: "Part B: Written Expression", prompt: "Solar panels <span class='we-seg'><span class='we-text'>convert</span><span class='we-badge'>A</span></span> sunlight <span class='we-seg'><span class='we-text'>direct</span><span class='we-badge'>B</span></span> into electricity <span class='we-seg'><span class='we-text'>without</span><span class='we-badge'>C</span></span> producing <span class='we-seg'><span class='we-text'>greenhouse</span><span class='we-badge'>D</span></span> gases.", options: ["(A) convert", "(B) direct", "(C) without", "(D) greenhouse"], ans: 1, exp: "An adverb ('directly') is needed to modify the verb 'convert'." },
+      { id: 90, sec: 2, part: "Part B: Written Expression", prompt: "Most <span class='we-seg'><span class='we-text'>of</span><span class='we-badge'>A</span></span> linguists agree that <span class='we-seg'><span class='we-text'>children</span><span class='we-badge'>B</span></span> acquire their native language <span class='we-seg'><span class='we-text'>effortlessly</span><span class='we-badge'>C</span></span> during <span class='we-seg'><span class='we-text'>early</span><span class='we-badge'>D</span></span> childhood.", options: ["(A) of", "(B) children", "(C) effortlessly", "(D) early"], ans: 0, exp: "'Most' directly precedes a general plural noun ('Most linguists'); 'Most of' requires a determiner ('Most of the linguists')." },
+
+      // ==================== SECTION 3: READING PASSAGE 1 (91-100) ====================
+      { id: 91, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "What is the main topic of the passage?", options: ["The chemical composition of ocean seawater", "The causes and functions of bioluminescence in deep-sea organisms", "How deep-sea anglerfish hunt their prey", "The differences between shallow-water and deep-water octopuses"], ans: 1, exp: "The passage explains how bioluminescence works chemically and the various ways deep-sea creatures use it." },
+      { id: 92, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "According to paragraph 1, approximately what proportion of deep-water animals can produce light?", options: ["Less than 25 percent", "About 50 percent", "More than 75 percent", "Exactly 100 percent"], ans: 2, exp: "Paragraph 1 states 'more than 75 percent of deep-water animals possess the ability to generate their own glow.'" },
+      { id: 93, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "The word 'inhospitable' in paragraph 1 is closest in meaning to", options: ["harsh", "crowded", "shallow", "familiar"], ans: 0, exp: "'Inhospitable' means harsh and difficult to live in." },
+      { id: 94, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "Why is bioluminescence often called 'cold light' in paragraph 2?", options: ["It only occurs in freezing polar waters.", "The chemical reaction produces almost no heat.", "It makes the organism's body temperature drop.", "It reflects cold blue sunlight from the surface."], ans: 1, exp: "Paragraph 2 explains: 'Because this reaction releases almost no heat, it is often referred to as cold light.'" },
+      { id: 95, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "Why do most deep-sea organisms emit blue or blue-green light?", options: ["Red light attracts too many predators.", "Blue wavelengths travel farthest through seawater.", "Luciferin can only produce blue light.", "Deep-sea fish can only see green."], ans: 1, exp: "Paragraph 2 notes that shorter blue/blue-green wavelengths travel farthest through seawater, while red is rapidly absorbed." },
+      { id: 96, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "How does the deep-sea anglerfish use bioluminescence?", options: ["To erase its silhouette from below", "To blind attacking predators with mucus", "To lure prey using glowing symbiotic bacteria", "To warm up its surrounding water"], ans: 2, exp: "Paragraph 3 states anglerfish dangle a glowing lure filled with symbiotic bacteria to attract prey." },
+      { id: 97, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "The word 'they' in paragraph 3 refers to", options: ["predators", "symbiotic bacteria", "many squid and shrimp", "shallow-water octopuses"], ans: 2, exp: "'Conversely, many squid and shrimp use light defensively: when startled, they eject a luminous cloud...'" },
+      { id: 98, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "According to paragraph 4, what is the purpose of counter-illumination?", options: ["To communicate with mates over long distances", "To hide an organism's silhouette from predators below", "To illuminate the ocean floor while hunting", "To absorb sunlight for photosynthesis"], ans: 1, exp: "Counter-illumination matches faint overhead light to erase the fish's silhouette from predators looking upward." },
+      { id: 99, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "The word 'virtually' in paragraph 4 is closest in meaning to", options: ["partially", "almost", "rarely", "suddenly"], ans: 1, exp: "'Virtually invisible' means almost completely invisible." },
+      { id: 100, sec: 3, part: "Passage 1: Bioluminescence", passageId: 1, prompt: "Which of the following is NOT mentioned in the passage as a substance involved in bioluminescence?", options: ["Luciferin", "Luciferase", "Oxygen", "Carbon dioxide"], ans: 3, exp: "Paragraph 2 mentions luciferin, luciferase, and oxygen, but never mentions carbon dioxide." },
+
+      // ==================== SECTION 3: READING PASSAGE 2 (101-110) ====================
+      { id: 101, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "What is the main purpose of the passage?", options: ["To describe the causes of the Great Chicago Fire of 1871", "To explain the technological and aesthetic innovations of the Chicago School", "To compare European and American masonry techniques", "To trace the biography of Elisha Otis"], ans: 1, exp: "The passage focuses on how the Chicago School's steel-frame construction, elevators, and design philosophy birthed the skyscraper." },
+      { id: 102, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "According to paragraph 1, what was the main limitation of traditional masonry construction for tall buildings?", options: ["Stone and brick were too expensive in Chicago.", "Ground-floor walls had to be excessively thick, reducing usable space.", "Masonry buildings could not survive strong winds.", "Bricks were not fireproof."], ans: 1, exp: "Paragraph 1 explains that taller masonry buildings required thicker ground-floor walls, leaving little rentable space." },
+      { id: 103, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "The word 'unprecedented' in paragraph 1 is closest in meaning to", options: ["unmatched before", "unnecessary", "temporary", "expensive"], ans: 0, exp: "'Unprecedented' means never done or known before." },
+      { id: 104, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "Why was the Home Insurance Building (1885) historically significant?", options: ["It was the first building to survive the Great Chicago Fire.", "It pioneered the internal steel-frame skeleton.", "It was designed by Louis Sullivan.", "It had no windows on the lower floors."], ans: 1, exp: "Paragraph 2 credits William Le Baron Jenney's Home Insurance Building with pioneering the internal steel-frame skeleton." },
+      { id: 105, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "What was a direct benefit of using thin 'curtain walls'?", options: ["Buildings no longer needed elevators.", "Architects could install large plate-glass windows for natural light.", "Construction required no steel.", "Buildings could be built without fireproofing."], ans: 1, exp: "Because exterior walls no longer bore weight, architects could add expansive 'Chicago windows' to flood offices with daylight." },
+      { id: 106, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "According to paragraph 3, how did Elisha Otis contribute to the rise of skyscrapers?", options: ["He invented terra-cotta fireproofing tiles.", "He invented the safety elevator.", "He designed the Carson, Pirie, Scott Building.", "He financed downtown Chicago real estate."], ans: 1, exp: "Paragraph 3 cites Elisha Otis's invention of the safety elevator as vital to making upper floors accessible and secure." },
+      { id: 107, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "The word 'soared' in paragraph 3 is closest in meaning to", options: ["collapsed", "rose rapidly", "slowed down", "spread outward"], ans: 1, exp: "'Soared past ten, then twenty stories' means rose rapidly in height." },
+      { id: 108, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "What did Louis Sullivan mean by 'form ever follows function'?", options: ["Buildings should copy classical European palaces.", "A building's exterior design should honestly reflect its structure and purpose.", "Offices should be built underground.", "Decorative ornaments are more important than steel frames."], ans: 1, exp: "Paragraph 4 explains Sullivan believed tall office buildings should candidly express their internal steel structure and commercial purpose." },
+      { id: 109, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "The word 'candidly' in paragraph 4 is closest in meaning to", options: ["secretly", "honestly", "elegantly", "expensively"], ans: 1, exp: "'Candidly' means openly and honestly." },
+      { id: 110, sec: 3, part: "Passage 2: Chicago School", passageId: 2, prompt: "Which building is cited as an example of Louis Sullivan's modern aesthetic?", options: ["The Home Insurance Building", "The Empire State Building", "The Carson, Pirie, Scott Building", "The Chicago Public Library"], ans: 2, exp: "Paragraph 4 explicitly cites Sullivan's Carson, Pirie, Scott Building." },
+
+      // ==================== SECTION 3: READING PASSAGE 3 (111-120) ====================
+      { id: 111, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "What is the main idea of the passage?", options: ["The Transcontinental Railroad transformed U.S. travel and economy, though with significant human and environmental costs.", "Chinese immigrants built the entire Union Pacific Railroad.", "Covered wagons remained popular long after 1869.", "Federal land grants bankrupted the U.S. government."], ans: 0, exp: "The passage covers the railroad's construction, economic transformation, and negative impacts on bison and Native Americans." },
+      { id: 112, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "According to paragraph 1, how long did a cross-country journey take after the railroad was completed?", options: ["Six months", "One month", "One week", "Two days"], ans: 2, exp: "Paragraph 1 states the railroad 'compressed that grueling journey into a single week.'" },
+      { id: 113, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "The word 'arduous' in paragraph 1 is closest in meaning to", options: ["enjoyable", "difficult", "inexpensive", "brief"], ans: 1, exp: "'Arduous' means involving great effort and difficulty." },
+      { id: 114, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "How did the U.S. Congress encourage private companies to build the railroad?", options: ["By banning steamships", "By providing federal land grants and low-interest loans", "By lowering taxes on western farmers", "By hiring European engineers directly"], ans: 1, exp: "Paragraph 2 notes Congress authorized generous federal land grants and low-interest loans." },
+      { id: 115, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "Which group performed the dangerous task of blasting tunnels through the Sierra Nevada mountains?", options: ["Civil War veterans", "Irish immigrants", "Chinese laborers", "Plains Native Americans"], ans: 2, exp: "Paragraph 2 states the Central Pacific employed thousands of Chinese laborers to blast tunnels through the Sierra Nevada." },
+      { id: 116, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "The word 'hazardous' in paragraph 2 is closest in meaning to", options: ["dangerous", "boring", "profitable", "seasonal"], ans: 0, exp: "'Hazardous' means risky or dangerous." },
+      { id: 117, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "According to paragraph 3, what was one economic effect of the railroad?", options: ["Eastern factories lost access to raw materials.", "Western farmers could ship surpluses to eastern markets.", "Timber and cattle prices dropped to zero.", "Coastal cities declined in population."], ans: 1, exp: "Paragraph 3 explains western farmers and ranchers could ship agricultural surpluses to populous eastern markets." },
+      { id: 118, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "What negative consequence of the railroad is discussed in paragraph 4?", options: ["The collapse of eastern banks", "The disruption of bison herds and displacement of Indigenous peoples", "A shortage of steel in the Midwest", "Frequent flooding along the Great Plains"], ans: 1, exp: "Paragraph 4 highlights the disruption of bison migration and the displacement of Plains Native American nations." },
+      { id: 119, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "The word 'forged' in paragraph 4 is closest in meaning to", options: ["destroyed", "created", "delayed", "copied"], ans: 1, exp: "'Forged a unified national market' means created or built it." },
+      { id: 120, sec: 3, part: "Passage 3: Transcontinental Railroad", passageId: 3, prompt: "Where did the Union Pacific and Central Pacific lines meet in 1869?", options: ["California", "Sierra Nevada", "Promontory Summit, Utah", "The Great Plains"], ans: 2, exp: "Paragraph 1 states they met at Promontory Summit, Utah, on May 10, 1869." },
+
+      // ==================== SECTION 3: READING PASSAGE 4 (121-130) ====================
+      { id: 121, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "What is the main topic of the passage?", options: ["How to design energy-efficient air conditioners", "The causes, impacts, and mitigation of Urban Heat Islands", "Why rural areas are colder in winter", "The history of urban parks in Singapore"], ans: 1, exp: "The passage defines Urban Heat Islands, explains their causes and health/energy impacts, and describes green infrastructure solutions." },
+      { id: 122, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "According to paragraph 1, how much warmer can a metropolitan area be compared to surrounding rural areas during the day?", options: ["0.5 to 1 degree Celsius", "2 to 5 degrees Celsius", "10 to 15 degrees Celsius", "20 degrees Celsius"], ans: 1, exp: "Paragraph 1 states 'often by 2 to 5 degrees Celsius during the day.'" },
+      { id: 123, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "What does it mean for a surface like dark asphalt to have a 'low albedo'?", options: ["It reflects most sunlight back into space.", "It absorbs a large portion of incoming solar radiation.", "It absorbs rainwater very quickly.", "It cools down rapidly after sunset."], ans: 1, exp: "Paragraph 2 defines low albedo as absorbing a large fraction of incoming solar radiation rather than reflecting it." },
+      { id: 124, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "Why does a lack of vegetation worsen the Urban Heat Island effect?", options: ["It increases wind speed between skyscrapers.", "It reduces natural cooling from evapotranspiration.", "It makes concrete darker.", "It lowers electricity demand."], ans: 1, exp: "Paragraph 2 explains scarcity of vegetation reduces evapotranspiration, the natural cooling process of plants releasing moisture." },
+      { id: 125, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "The word 'compounds' in paragraph 2 is closest in meaning to", options: ["solves", "worsens", "measures", "replaces"], ans: 1, exp: "'Compounds the warming' means adds to or worsens it." },
+      { id: 126, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "Which of the following is NOT listed in paragraph 3 as a consequence of elevated urban temperatures?", options: ["Higher peak electricity demand", "Increased ground-level ozone smog", "Greater risk of heat-related illness", "Increased snowfall in winter"], ans: 3, exp: "Paragraph 3 mentions electricity demand, smog, and heat-related illness, but not snowfall." },
+      { id: 127, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "The word 'mitigate' in paragraph 4 is closest in meaning to", options: ["reduce", "ignore", "accelerate", "study"], ans: 0, exp: "'Mitigate these impacts' means to reduce or lessen their severity." },
+      { id: 128, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "How do 'cool' pavements help lower urban temperatures?", options: ["They pump cold water underneath the road.", "They use high-albedo reflective materials.", "They are made entirely of grass.", "They absorb more solar radiation."], ans: 1, exp: "Paragraph 4 describes coating pavements with high-albedo 'cool' reflective materials." },
+      { id: 129, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "What additional benefit of green roofs is mentioned in paragraph 4?", options: ["They generate solar electricity.", "They insulate buildings and absorb rainwater.", "They eliminate the need for street trees.", "They last longer than steel roofs."], ans: 1, exp: "Paragraph 4 notes vegetative 'green roofs' insulate buildings and absorb rainwater." },
+      { id: 130, sec: 3, part: "Passage 4: Urban Heat Islands", passageId: 4, prompt: "The word 'they' in paragraph 2 ('which they slowly release') refers to", options: ["climatologists", "dense materials", "air conditioners", "plants"], ans: 1, exp: "'Throughout the day, these dense materials store heat, which they slowly release after sunset.'" },
+
+      // ==================== SECTION 3: READING PASSAGE 5 (131-140) ====================
+      { id: 131, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "According to paragraph 1, what originally motivated the invention of writing in Mesopotamia?", options: ["Recording religious poetry", "Managing economic surpluses and accounting", "Writing letters to distant kings", "Preserving military history"], ans: 1, exp: "Paragraph 1 states writing emerged from a practical necessity: accounting for grain, livestock, and textiles." },
+      { id: 132, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "Where did early Sumerian city-states such as Uruk develop?", options: ["Along the Nile River", "Between the Tigris and Euphrates rivers", "In the mountains of Greece", "Along the Mediterranean coast"], ans: 1, exp: "Paragraph 1 locates southern Mesopotamia between the Tigris and Euphrates rivers." },
+      { id: 133, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "What did Mesopotamian administrators use before drawing pictographs on clay tablets?", options: ["Papyrus scrolls", "Small fired-clay tokens", "Carved stone pillars", "Metal coins"], ans: 1, exp: "Paragraph 2 explains they initially tracked commodities using small fired-clay tokens." },
+      { id: 134, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "Where does the word 'cuneiform' come from?", options: ["A Sumerian word for 'grain'", "A Latin word meaning 'wedge'", "The name of an ancient king", "A Greek word for 'clay'"], ans: 1, exp: "Paragraph 3 states cuneiform derives from the Latin word 'cuneus,' meaning wedge." },
+      { id: 135, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "What was the 'rebus principle' described in paragraph 3?", options: ["Using a symbol to represent the sound of a spoken word rather than the object itself", "Drawing pictures only on wet clay envelopes", "Combining two clay tokens into one", "Writing from right to left"], ans: 0, exp: "Paragraph 3 defines the rebus principle as using a symbol for the sound of its spoken name (e.g., 'ti' for arrow and life)." },
+      { id: 136, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "Why does the author mention the Sumerian words for 'arrow' and 'life'?", options: ["To show that Sumerians valued hunting", "To illustrate how the rebus principle worked", "To prove that Sumerian was related to Latin", "To explain why clay tablets broke easily"], ans: 1, exp: "Both words were pronounced 'ti', demonstrating how a concrete pictograph could represent an abstract concept phonetically." },
+      { id: 137, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "The word 'flexible' in paragraph 4 is closest in meaning to", options: ["rigid", "versatile", "fragile", "ancient"], ans: 1, exp: "'A flexible system capable of recording laws, scientific observations...' means adaptable or versatile." },
+      { id: 138, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "According to paragraph 4, what were 'edubbas'?", options: ["Temples where grain was stored", "Specialized schools for training scribes", "Clay envelopes used for tokens", "Diplomatic treaties"], ans: 1, exp: "Paragraph 4 identifies 'edubbas' as institutions providing years of specialized schooling to master cuneiform." },
+      { id: 139, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "Why did literacy remain limited to an elite class in ancient Mesopotamia?", options: ["Clay was too rare for ordinary citizens.", "Mastering hundreds of cuneiform signs required years of schooling.", "Women and merchants were forbidden from speaking Sumerian.", "Writing was only used once a year."], ans: 1, exp: "Paragraph 4 explains that mastering hundreds of signs required years of specialized schooling." },
+      { id: 140, sec: 3, part: "Passage 5: Origins of Writing", passageId: 5, prompt: "The word 'wielded' in paragraph 4 is closest in meaning to", options: ["lost", "exercised", "feared", "shared"], ans: 1, exp: "'Wielded immense administrative power' means held and exercised that power." }
+    ];
+
+
+
+    // =========================================================================
+    // PETA MATERI: setiap soal dipetakan ke satu kategori untuk analisis kelemahan
+    // =========================================================================
+    const SEC_NAME = { 1: 'Listening', 2: 'Structure & Written Expression', 3: 'Reading' };
+    const R = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const TOPICS = [
+      { key: 'L1', sec: 1, name: 'Makna tersirat & idiom', ids: [1,4,5,8,10,11,12,15,18,20,30],
+        why: 'Jawabannya jarang diucapkan langsung. Pembicara memakai idiom atau kalimat tidak langsung (misalnya "Tell me about it" atau "Don\'t hold your breath"), dan pengecohnya adalah pilihan yang mengulang kata persis dari dialog.',
+        fix: ['Catat setiap idiom yang salah dipahami, lengkap dengan arti dan satu kalimat contoh.', 'Dengarkan dialog pendek, tulis ulang maksud pembicara kedua dengan kata sendiri, baru lihat pilihan.', 'Curigai pilihan yang menyalin kata dari dialog. Biasanya itu pengecoh.'] },
+      { key: 'L2', sec: 1, name: 'Rencana, saran & kesepakatan', ids: [2,6,9,14,16,19,21,25,27],
+        why: 'Soal menanyakan apa yang akan dilakukan, disarankan, atau disepakati. Informasi kuncinya ada di kalimat terakhir, sementara usulan yang ditolak sering disebut lebih dulu dan muncul sebagai pilihan.',
+        fix: ['Fokus ke kalimat penutup dan penanda keputusan (I\'ll, let\'s, why don\'t we, I\'d rather).', 'Coret pilihan yang hanya disebut di tengah dialog lalu ditolak.', 'Latih 10 dialog per hari, lalu rangkum "keputusan akhir" dalam tiga kata.'] },
+      { key: 'L3', sec: 1, name: 'Detail peristiwa & alasan', ids: [3,7,13,17,22,23,24,26,28,29],
+        why: 'Jawaban ada di dialog tetapi diparafrasa. Kesalahan biasanya muncul karena satu kata kunci terlewat (waktu, penyebab, negasi) atau karena terpaku pada satu kata yang terdengar mirip.',
+        fix: ['Baca keempat pilihan sebelum audio mulai dan tebak topiknya.', 'Latih menangkap negasi dan kata kuantitas: hardly, only, until, already.', 'Setelah menjawab, cocokkan dengan transkrip dan garis bawahi kata yang diparafrasa.'] },
+      { key: 'L4', sec: 1, name: 'Percakapan panjang (Part B)', ids: R(31, 38),
+        why: 'Percakapan mahasiswa berurutan: tujuan, alasan, saran, rencana. Beban ingatan lebih besar daripada Part A, dan pertanyaan baru terbaca setelah audio berakhir.',
+        fix: ['Baca pertanyaan lebih dulu bila tampil, lalu catat satu atau dua kata kunci per pertanyaan selama audio.', 'Pertanyaan mengikuti urutan percakapan. Jawab berurutan dan jangan kembali ke soal sebelumnya.', 'Dengarkan satu percakapan kampus 3–5 menit setiap hari (kantor administrasi, perpustakaan, toko buku).'] },
+      { key: 'L5', sec: 1, name: 'Kuliah akademik (Part C)', ids: R(39, 50),
+        why: 'Kuliah memuat istilah teknis, angka, dan urutan sebab-akibat. Soal pertama biasanya ide pokok, sisanya detail yang diparafrasa.',
+        fix: ['Catat struktur kuliah: topik, tiga poin utama, contoh. Singkatan dan panah lebih cepat daripada kalimat.', 'Dengarkan kuliah pendek (TED-Ed, Crash Course) lalu ringkas dalam tiga kalimat tanpa melihat teks.', 'Perhatikan kata penanda seperti however, in contrast, as a result. Jawabannya sering ada tepat setelahnya.'] },
+
+      { key: 'S1', sec: 2, name: 'Kesesuaian subjek dan verba', ids: [58,66,69,73,84],
+        why: 'Verba harus mengikuti subjek inti, bukan kata yang paling dekat. Jebakannya: frasa penyela, "each", "the number of", dan "neither … nor".',
+        fix: ['Coret frasa preposisi di antara subjek dan verba sebelum menentukan tunggal atau jamak.', 'Hafal tiga kelompok: selalu tunggal (each, every, the number of), selalu jamak (a number of, both), dan ikut subjek terdekat (neither … nor, either … or).', 'Kerjakan 10 soal Written Expression per hari khusus pola ini.'] },
+      { key: 'S2', sec: 2, name: 'Inversi', ids: [52,56,65],
+        why: 'Kata negatif atau pembatas di awal kalimat (not only, rarely, hardly, so + adjektiva) memicu urutan auxiliary lebih dulu, baru subjek.',
+        fix: ['Buat daftar pemicu: not only, never, rarely, seldom, hardly, no sooner, only when, so + adjektiva.', 'Ubah kalimat biasa ke versi inversi, misalnya "She rarely sees" menjadi "Rarely does she see".', 'Pilihan yang berpola auxiliary + subjek patut dicurigai sebagai jawaban benar bila kalimat dibuka kata negatif.'] },
+      { key: 'S3', sec: 2, name: 'Klausa relatif & klausa nomina', ids: [53,60,64],
+        why: 'Pilihan sering mencampur which, that, what, dan "by which". Kuncinya fungsi klausa: menerangkan kata benda (relatif) atau menjadi subjek/objek (nomina).',
+        fix: ['Klausa yang diapit koma memakai which atau who, bukan that.', 'Untuk preposisi + relatif (by which, in which), cek apakah klausa sesudahnya sudah lengkap.', '"What" tidak punya antecedent. Ia menggantikan kata benda sekaligus kata relatif.'] },
+      { key: 'S4', sec: 2, name: 'Bentuk verba & frasa partisipel', ids: [54,59,79,85],
+        why: 'Mencakup dangling modifier, frasa partisipel, past perfect, dan -ed vs -ing. Dua pertanyaan penentunya: siapa pelaku frasa pembuka, dan kejadian mana yang lebih dulu.',
+        fix: ['Subjek kalimat utama harus pelaku frasa pembuka (yang diikuti koma).', 'Gambar garis waktu untuk soal "by the time", before, dan after. Kejadian yang lebih awal memakai past perfect.', 'Pakai -ed untuk yang merasakan (fascinated) dan -ing untuk yang menyebabkan (fascinating).'] },
+      { key: 'S5', sec: 2, name: 'Subjunctive & conditional', ids: [55,61,87],
+        why: 'Setelah verba atau adjektiva rekomendasi (recommend, essential, insist), verba memakai bentuk dasar. Conditional tipe 3 menuntut would have + V3 di klausa utama.',
+        fix: ['Susun daftar pemicu subjunctive: recommend, suggest, insist, demand, essential, vital.', 'Latih tiga tipe conditional beserta versi inversinya (Had I known, Were she, Should you).', 'Subjunctive tidak menambah -s pada subjek orang ketiga tunggal.'] },
+      { key: 'S6', sec: 2, name: 'Paralelisme', ids: [62,63,67,78],
+        why: 'Unsur yang dihubungkan "and", "or", "not only … but also", atau "unlike" harus sejenis: kata benda dengan kata benda, frasa dengan frasa.',
+        fix: ['Cari kata penghubungnya dulu, lalu cek apakah semua unsur berbentuk sama.', 'Hafal pasangan korelatif: both … and, either … or, neither … nor, not only … but also.', 'Pada deretan tiga, periksa unsur terakhir. Di situ kesalahan paling sering diselipkan.'] },
+      { key: 'S7', sec: 2, name: 'Adjektiva, adverbia & perbandingan', ids: [57,68,71,74,89],
+        why: 'Dua pertanyaan utama: kata ini menerangkan kata benda atau verba, dan apakah bentuk perbandingannya sudah benar (tidak ganda, pola "the more …, the more …").',
+        fix: ['Adjektiva menerangkan kata benda. Adverbia menerangkan verba, adjektiva, atau adverbia lain.', 'Waspadai pasangan hard/hardly, late/lately, near/nearly yang artinya berbeda.', 'Hindari penanda ganda: more + -er (more larger) atau most + -est.'] },
+      { key: 'S8', sec: 2, name: 'Preposisi & idiom', ids: [51,72,75,81,86],
+        why: 'Kolokasi tidak bisa dinalar, harus dihafal: rely on, different from, despite (tanpa "of"), between untuk dua hal dan among untuk tiga atau lebih.',
+        fix: ['Buat kartu kolokasi (kata kerja atau adjektiva + preposisi). Tambah 5 kartu baru per hari.', 'Ulang kartu yang salah dua hari kemudian, bukan langsung.', 'Kenali jebakan klasik: despite of, different than, rely in.'] },
+      { key: 'S9', sec: 2, name: 'Countable, uncountable & kuantor', ids: [70,76,82,90],
+        why: 'Kata seperti information, equipment, dan oxygen tidak punya bentuk jamak. Kuantor mengikuti jenis kata benda: fewer dan number untuk countable, less dan amount untuk uncountable.',
+        fix: ['Hafal uncountable yang sering muncul: information, advice, equipment, furniture, research, evidence, knowledge.', 'Pasangkan: many/few/fewer/number of dengan countable, much/little/less/amount of dengan uncountable.', '"Most of" butuh determiner (the, these, my). "Most" langsung di depan kata benda.'] },
+      { key: 'S10', sec: 2, name: 'Kata ganti & referensi', ids: [77,80,83,88],
+        why: 'Kata ganti harus cocok dengan kata benda yang diacu (jumlah dan jenis) dan tidak boleh muncul ganda sebagai subjek. Posesif butuh apostrof.',
+        fix: ['Telusuri setiap kata ganti ke acuannya, lalu cek tunggal atau jamak.', 'Coret kata ganti yang muncul tepat setelah subjek yang sudah jelas (misalnya "novel, it has").', 'Latih posesif: a person\'s, people\'s, the students\'.'] },
+
+      { key: 'R1', sec: 3, name: 'Ide pokok & tujuan teks', ids: [91,101,111,121],
+        why: 'Jawaban yang benar merangkum seluruh teks. Pengecohnya terlalu sempit (hanya satu paragraf) atau terlalu luas.',
+        fix: ['Baca kalimat pertama dan terakhir tiap paragraf, gabungkan jadi satu kalimat ringkasan sebelum melihat pilihan.', 'Coret pilihan yang hanya membahas satu paragraf atau menyebut hal yang tidak ada di teks.', 'Tanyakan pada tiap teks: penulis ingin pembaca tahu apa?'] },
+      { key: 'R2', sec: 3, name: 'Kosakata dalam konteks & kata rujukan', ids: [93,97,99,103,107,109,113,116,119,125,127,130,137,140],
+        why: 'Yang diukur adalah arti kata dalam kalimatnya, bukan arti kamus. Soal rujukan (they, it, which) menuntut menemukan kata benda terdekat yang cocok jumlah dan maknanya.',
+        fix: ['Ganti kata yang ditanyakan dengan tiap pilihan, lalu baca ulang kalimatnya.', 'Tebak arti dari kalimat sebelum dan sesudahnya, baru cocokkan dengan pilihan.', 'Untuk kata rujukan, mundur satu kalimat dan cek kecocokan tunggal atau jamak.'] },
+      { key: 'R3', sec: 3, name: 'Detail faktual & soal NOT', ids: [92,96,100,102,104,105,106,110,112,114,115,117,118,120,122,126,131,132,133,134,138],
+        why: 'Jawaban tertulis di teks, tetapi diparafrasa. Pada soal NOT, tiga pilihan ada di teks dan satu tidak.',
+        fix: ['Pakai nomor paragraf di soal: kembali ke paragraf itu dan cari kata kuncinya.', 'Pada soal NOT, cek tiap pilihan ke teks dan coret yang ditemukan.', 'Jauhi pilihan yang benar secara umum tetapi tidak dinyatakan teks.'] },
+      { key: 'R4', sec: 3, name: 'Inferensi & penalaran', ids: [94,95,98,108,123,124,128,129,135,136,139],
+        why: 'Jawabannya tidak tertulis langsung. Anda harus menghubungkan dua kalimat atau memahami alasan di balik contoh dan istilah.',
+        fix: ['Cari kalimat bukti sebelum memilih. Jangan menjawab dari pengetahuan sendiri.', 'Soal "why" dan "purpose" dijawab lewat fungsi kalimat: menjelaskan, membandingkan, atau memberi contoh.', 'Latih parafrasa: tulis ulang kalimat sulit dengan kata yang lebih sederhana.'] }
+    ];
+    const TOPIC_OF = {};
+    TOPICS.forEach(t => t.ids.forEach(id => { TOPIC_OF[id] = t; }));
+
+    // =========================================================================
+    // STATE & PENYIMPANAN
+    // =========================================================================
+    const LS_PROG = 'ptesol_upi_progress_v2', LS_HIST = 'ptesol_upi_history_v2', LS_OLD = 'ptesol_upi_state_v1';
+    const SEC_TOTAL = { 1: 50, 2: 40, 3: 50 };
+    const SEC_SHORT = { 1: 'Listening', 2: 'Structure', 3: 'Reading' };
+    const SEC_RANGE = { 1: '1–50', 2: '51–90', 3: '91–140' };
+    const SEC_TIME = { 1: 2100, 2: 1500, 3: 3300 };
+    let storageOK = true;
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function lsGet(k) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { storageOK = false; return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { storageOK = false; return false; } }
+    function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { storageOK = false; } }
+
+    let H = lsGet(LS_HIST) || [];
+    let S = lsGet(LS_PROG);
+    if (!S) { // pindahkan progres dari versi lama bila ada
+      const o = lsGet(LS_OLD);
+      if (o && o.answers && !o.completed && Object.keys(o.answers).length) {
+        S = { mode: o.mode || 'exam', cur: o.currentIndex || 0, answers: o.answers, flags: o.flags || {}, timers: o.timers || { ...SEC_TIME }, startedAt: Date.now(), active: 0 };
+        lsSet(LS_PROG, S);
+      }
+    }
+    let view = 'home', ctx = {}, navOpen = false, timerId = null, transcriptOpen = false, speed = 1, audioTok = 0;
+    const checked = {};
+    const saveProg = () => { if (S) lsSet(LS_PROG, S); };
+    const answeredCount = (a) => Object.keys(a).length;
+    const modeLabel = (m) => (m === 'exam' ? 'Simulasi ujian' : 'Mode latihan');
+
+    // =========================================================================
+    // IKON
+    // =========================================================================
+    const ICONS = {
+      home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+      chart: '<path d="M3 3v18h18"/><path d="M8 17v-7"/><path d="M13 17V6"/><path d="M18 17v-5"/>', play: '<polygon points="7 4 20 12 7 20 7 4"/>',
+      mic: '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
+      pen: '<path d="M12 20h9"/><path d="M16.5 3.5l4 4L8 20l-5 1 1-5z"/>', book: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
+      layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>', check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+      trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a4 4 0 0 0 4 4"/><path d="M16 6h4v1a4 4 0 0 1-4 4"/><path d="M12 13v4"/><path d="M8 20h8"/>',
+      user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'
+    };
+    const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+    // =========================================================================
+    // LOGIN & SINKRONISASI SUPABASE
+    // Isi dua nilai di bawah dari Supabase > Project Settings > API.
+    // Gunakan Project URL dan publishable key (dulu bernama anon key).
+    // JANGAN pernah memasukkan service_role key di sini.
+    // =========================================================================
+    const SB_CONFIG = { url: '', key: '' };
+    const LS_OWNER = 'ptesol_upi_owner_v2', LS_DEL = 'ptesol_upi_deleted_v2';
+    let sb = null, user = null, syncState = 'off', syncErr = '', syncing = false, syncAgain = false, lastSync = 0;
+    let authTab = 'link', authMsg = '', authBad = false, noteT = null;
+    const pendingCount = () => H.filter((a) => !a.synced || a.dirty).length + (lsGet(LS_DEL) || []).length;
+    const rowOf = (a) => ({ user_id: user.id, id: a.id, mode: a.mode, started_at: a.startedAt ? new Date(a.startedAt).toISOString() : null, finished_at: new Date(a.finishedAt).toISOString(), duration: a.duration || 0, answers: a.answers, flags: a.flags || {}, raw: a.raw, scaled: a.scaled, total: a.total, note: a.note || '' });
+    const attOf = (r) => ({ id: r.id, mode: r.mode, startedAt: r.started_at ? Date.parse(r.started_at) : 0, finishedAt: Date.parse(r.finished_at), duration: r.duration || 0, answers: r.answers || {}, flags: r.flags || {}, raw: r.raw, scaled: r.scaled, total: r.total, note: r.note || '', synced: true });
+
+    function initSync() {
+      if (!SB_CONFIG.url || !SB_CONFIG.key) { syncState = 'off'; return; }
+      if (!window.supabase) { syncState = 'nolib'; return; }
+      sb = window.supabase.createClient(SB_CONFIG.url, SB_CONFIG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      syncState = 'idle';
+      sb.auth.onAuthStateChange((ev, session) => {
+        const u = session ? session.user : null;
+        setTimeout(() => { // hindari memanggil API Supabase langsung di dalam callback
+          if (u && (!user || user.id !== u.id)) { user = u; onLogin(); }
+          else if (!u && user) { user = null; paintAll(); }
+          else paintAll();
+        }, 0);
+      });
+    }
+    async function onLogin() {
+      const owner = lsGet(LS_OWNER);
+      if (owner && owner !== user.id) { H = []; lsSet(LS_HIST, H); lsSet(LS_DEL, []); S = null; lsDel(LS_PROG); lsDel(LS_OLD); } // data di perangkat ini milik akun lain
+      lsSet(LS_OWNER, user.id);
+      paintAll();
+      await syncAll();
+    }
+    async function syncAll() {
+      if (!sb || !user) return;
+      if (syncing) { syncAgain = true; return; }
+      syncing = true; syncState = 'syncing'; paintAll();
+      try {
+        const del = lsGet(LS_DEL) || [];
+        for (const id of del) { const { error } = await sb.from('attempts').delete().eq('id', id); if (error) throw error; }
+        lsSet(LS_DEL, []);
+        const { data, error } = await sb.from('attempts').select('*').order('finished_at', { ascending: false });
+        if (error) throw error;
+        const remote = new Map(data.map((r) => [r.id, attOf(r)]));
+        const up = [], keep = []; let pulled = 0;
+        H.forEach((a) => {
+          const r = remote.get(a.id);
+          if (!r) { if (!a.synced) { up.push(a); keep.push(a); } } // yang sudah tersinkron tapi hilang di server = dihapus di perangkat lain
+          else if (a.dirty) { up.push(a); keep.push(a); remote.delete(a.id); }
+          else { keep.push(r); remote.delete(a.id); }
+        });
+        remote.forEach((r) => { keep.push(r); pulled++; });
+        if (up.length) {
+          const { error: e2 } = await sb.from('attempts').upsert(up.map(rowOf), { onConflict: 'user_id,id' });
+          if (e2) throw e2;
+          up.forEach((a) => { a.synced = true; a.dirty = false; });
+        }
+        keep.sort((x, y) => y.finishedAt - x.finishedAt);
+        H = keep; lsSet(LS_HIST, H);
+        syncState = 'idle'; syncErr = ''; lastSync = Date.now();
+        if (up.length || pulled) live(`Sinkronisasi selesai: ${up.length} diunggah, ${pulled} diunduh.`);
+      } catch (e) { syncState = 'error'; syncErr = (e && e.message) || 'Tidak diketahui'; }
+      syncing = false; paintAll();
+      if (syncAgain) { syncAgain = false; syncAll(); }
+    }
+    function setAuth(t, bad) { authMsg = t; authBad = !!bad; const el = $('#authmsg'); if (el) { el.textContent = t; el.className = 'notice' + (bad ? ' warn' : ''); } }
+    const redirectUrl = () => location.href.split('#')[0].split('?')[0];
+    const AUTH = {
+      async link(fd) {
+        const email = String(fd.get('email') || '').trim(); if (!email) return;
+        setAuth('Mengirim tautan masuk...');
+        const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl() } });
+        setAuth(error ? 'Gagal: ' + error.message : `Tautan masuk dikirim ke ${email}. Buka email Anda lalu klik tautannya.`, !!error);
+      },
+      async pw(fd, kind) {
+        const email = String(fd.get('email') || '').trim(), password = String(fd.get('password') || '');
+        if (!email || password.length < 6) return setAuth('Isi email dan kata sandi (minimal 6 karakter).', true);
+        setAuth(kind === 'signup' ? 'Membuat akun...' : 'Masuk...');
+        if (kind === 'signup') {
+          const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectUrl() } });
+          if (error) return setAuth('Gagal: ' + error.message, true);
+          setAuth(data.session ? 'Akun dibuat dan Anda sudah masuk.' : `Akun dibuat. Cek email ${email} untuk konfirmasi, lalu masuk.`);
+        } else {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) setAuth('Gagal: ' + error.message, true);
+        }
+      }
+    };
+    function logoutDialog() {
+      const p = pendingCount();
+      dialog('Keluar dari akun?', p ? `${p} perubahan belum tersinkron dan akan hilang dari perangkat ini. Coba sinkronkan dulu atau ekspor cadangan di halaman Riwayat.` : 'Semua tes sudah tersimpan di akun dan akan muncul lagi saat Anda masuk. Riwayat dan tes yang sedang berjalan di perangkat ini akan dibersihkan.', 'Keluar', async () => {
+        await sb.auth.signOut(); user = null; H = []; lsSet(LS_HIST, H); lsDel(LS_OWNER); lsDel(LS_DEL); S = null; lsDel(LS_PROG); lsDel(LS_OLD); syncState = 'idle'; go('home');
+      }, true);
+    }
+    const syncLabel = () => syncState === 'off' ? 'Hanya di browser ini' : syncState === 'nolib' ? 'Pustaka gagal dimuat' : !user ? 'Belum masuk' : syncState === 'syncing' ? 'Menyinkronkan...' : syncState === 'error' ? 'Gagal sinkron' : pendingCount() ? `${pendingCount()} belum sinkron` : 'Tersinkron';
+
+    // =========================================================================
+    // PENILAIAN & STATISTIK
+    // =========================================================================
+    function cefrOf(t) { return t >= 627 ? 'C1' : t >= 543 ? 'B2' : t >= 460 ? 'B1' : t >= 337 ? 'A2' : 'Di bawah A2'; }
+    function score(answers) {
+      const raw = { 1: 0, 2: 0, 3: 0 };
+      QUESTIONS.forEach((q) => { if (answers[q.id] === q.ans) raw[q.sec]++; });
+      const scaled = { 1: SCALE_S1[raw[1]], 2: SCALE_S2[raw[2]], 3: SCALE_S3[raw[3]] };
+      const total = Math.max(310, Math.round(((scaled[1] + scaled[2] + scaled[3]) * 10) / 3));
+      return { raw, scaled, total };
+    }
+    function topicStats(atts) {
+      const st = {};
+      TOPICS.forEach((t) => { st[t.key] = { t, c: 0, n: 0, u: 0 }; });
+      atts.forEach((a) => QUESTIONS.forEach((q) => {
+        const s = st[TOPIC_OF[q.id].key], v = a.answers[q.id];
+        s.n++;
+        if (v === undefined) s.u++; else if (v === q.ans) s.c++;
+      }));
+      return Object.values(st).map((s) => ({ ...s, pct: s.n ? s.c / s.n : 0 }));
+    }
+    const levelOf = (p) => (p < 0.5 ? { k: 'bad', label: 'Prioritas' } : p < 0.7 ? { k: 'warn', label: 'Perlu latihan' } : { k: 'ok', label: 'Kuat' });
+    const fmtDate = (ms) => new Date(ms).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+    function fmtDur(s) { if (!s) return ''; const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} jam ${m} menit` : m ? `${m} menit` : 'kurang dari 1 menit'; }
+    const findAtt = (id) => H.find((a) => a.id === id);
+
+    // =========================================================================
+    // NAVIGASI ANTAR HALAMAN
+    // =========================================================================
+    function go(v, c) {
+      stopAudio(); clearInterval(timerId); timerId = null;
+      if (view === 'test') saveProg();
+      view = v; ctx = c || {}; navOpen = false;
+      render();
+      window.scrollTo(0, 0);
+      $('#main').focus({ preventScroll: true });
+    }
+    const VIEW_TITLE = { home: 'Dashboard', test: 'Tes berlangsung', result: 'Hasil tes', review: 'Tinjau jawaban', history: 'Riwayat', insights: 'Analisis materi', account: 'Akun' };
+    const secPct = (s) => { if (!H.length) return ''; let c = 0, n = 0; H.forEach((a) => QUESTIONS.forEach((q) => { if (q.sec === s) { n++; if (a.answers[q.id] === q.ans) c++; } })); return Math.round((c / n) * 100) + '%'; };
+    function paintSide() {
+      const map = { home: 'home', test: 'home', history: 'history', result: 'history', review: 'history', insights: 'insights', account: 'account' };
+      const cur = map[view], secCur = view === 'insights' ? ctx.sec : null;
+      const item = (act, arg, icon, label, count, on) => `<button data-act="${act}" data-arg="${arg}" ${on ? 'aria-current="page"' : ''}>${ic(icon)}<span>${label}</span>${count ? `<span class="count">${count}</span>` : ''}</button>`;
+      const email = user ? user.email : '';
+      const name = user ? email.split('@')[0] : syncState === 'off' || syncState === 'nolib' ? 'Mode lokal' : 'Masuk';
+      $('#side').innerHTML = `
+        <div class="brand"><div><div class="brand-name">PTESOL UPI</div><div class="brand-sub">Simulator format TOEFL ITP</div></div></div>
+        <button class="acct" data-act="go" data-arg="account" aria-label="Akun dan sinkronisasi"><span class="av">${user ? esc(email.charAt(0)) : ic('user')}</span><span class="acct-t"><strong>${esc(name)}</strong><span>${esc(syncLabel())}</span></span></button>
+        <div class="grp">Menu</div>
+        <nav class="nav" aria-label="Menu utama">
+          ${item('go', 'home', 'home', 'Dashboard', '', cur === 'home')}
+          ${item('go', 'history', 'history', 'Riwayat', H.length || '', cur === 'history')}
+          ${item('go', 'insights', 'chart', 'Analisis materi', '', cur === 'insights' && !secCur)}
+        </nav>
+        <div class="grp side-sec">Section</div>
+        <nav class="nav side-sec" aria-label="Section">
+          ${[[1, 'mic'], [2, 'pen'], [3, 'book']].map(([n, i]) => item('secgo', n, i, SEC_SHORT[n], secPct(n), secCur === n)).join('')}
+        </nav>
+        <div class="side-foot"><p>Skor dihitung dengan tabel konversi TOEFL ITP. Ini estimasi latihan, bukan hasil resmi.</p><p class="credit">Developed by Raditio Bima Armanda</p></div>`;
+    }
+    function paintTop() {
+      let right = '<button class="link" data-act="go" data-arg="history">Riwayat</button>';
+      if (syncState === 'off' || syncState === 'nolib') right += '<span class="muted">Mode lokal</span>';
+      else if (user) right += '<button class="link" data-act="logout">Keluar</button>';
+      else right += '<button class="link" data-act="go" data-arg="account">Masuk</button>';
+      $('#topbar').innerHTML = `<div class="crumb">${ic('layers')}<span>PTESOL UPI</span><span>/</span><strong>${VIEW_TITLE[view]}</strong></div><div class="top-actions">${right}</div>`;
+    }
+    function paintAll() { if (['home', 'history', 'insights', 'account'].includes(view)) render(); else { paintSide(); paintTop(); } }
+    function render() {
+      paintSide(); paintTop();
+      const fn = { home: vHome, test: vTest, result: vResult, review: vReview, history: vHistory, insights: vInsights, account: vAccount }[view];
+      const html = fn();
+      if (html === null) return go('home');
+      $('#main').innerHTML = html;
+      if (view === 'test') startTimer();
+    }
+    function renderKeep(top) {
+      const y = window.scrollY, p = $('#passage'), ps = p ? p.scrollTop : 0;
+      render();
+      const p2 = $('#passage'); if (p2 && !top) p2.scrollTop = ps;
+      window.scrollTo(0, top ? 0 : y);
+    }
+    const live = (t) => { $('#live').textContent = t; };
+
+    // =========================================================================
+    // BERANDA
+    // =========================================================================
+    function histCard(a) {
+      const sy = sb && user ? (a.synced && !a.dirty ? '<span class="tag ok">Tersinkron</span>' : '<span class="tag warn">Belum sinkron</span>') : '';
+      return `<article class="tcard">
+        <div class="row between"><h4>Skor ${a.total}</h4>${sy}</div>
+        <div class="small muted">${modeLabel(a.mode)}, ${fmtDate(a.finishedAt)}</div>
+        <div class="row"><span class="tag">CEFR ${cefrOf(a.total)}</span><span class="small muted">${answeredCount(a.answers)} dari 140 terjawab${a.duration ? ', ' + fmtDur(a.duration) : ''}</span></div>
+        <div class="mini"><div><small>Listening</small><strong>${a.scaled[1]}</strong></div><div><small>Structure</small><strong>${a.scaled[2]}</strong></div><div><small>Reading</small><strong>${a.scaled[3]}</strong></div></div>
+        ${a.note ? `<div class="small">Catatan: ${esc(a.note)}</div>` : ''}
+        <div class="btn-row"><button class="btn sm primary" data-act="result" data-arg="${a.id}">Hasil &amp; saran</button><button class="btn sm" data-act="review" data-arg="${a.id}">Tinjau</button><button class="btn sm danger" data-act="del" data-arg="${a.id}">Hapus</button></div>
+      </article>`;
+    }
+    function vHome() {
+      const best = H.length ? Math.max(...H.map((a) => a.total)) : '-';
+      const prio = H.length ? topicStats(H).filter((x) => x.pct < 0.5).length : '-';
+      const resume = S ? `
+        <div class="notice warn stack">
+          <div><strong>Ada tes yang belum selesai.</strong> ${modeLabel(S.mode)}, ${answeredCount(S.answers)} dari 140 soal sudah dijawab.</div>
+          <div class="btn-row"><button class="btn primary sm" data-act="resume">Lanjutkan tes</button><button class="btn sm" data-act="discard">Hapus progres</button></div>
+        </div>` : '';
+      const warn = !storageOK ? `<div class="notice warn">Penyimpanan browser tidak tersedia, jadi hasil tes tidak akan tersimpan setelah halaman ditutup. Gunakan Ekspor di halaman Riwayat atau masuk ke akun.</div>` : '';
+      const login = syncState === 'idle' && !user ? `<div class="notice row between"><span>Masuk agar riwayat tes tersimpan di akun dan bisa dibuka dari perangkat lain.</span><button class="btn sm primary" data-act="go" data-arg="account">Masuk</button></div>` : '';
+      const recent = H.slice(0, 3);
+      return `<div class="page">
+        <section class="hero">
+          <span class="hero-tag">Format TOEFL ITP, 140 soal</span>
+          <h1>Siap latihan?</h1>
+          <p>Kerjakan satu tes penuh, simpan hasilnya, lalu lihat materi mana yang paling perlu diperkuat.</p>
+          <div class="stats">
+            <div class="stat"><span class="ico">${ic('check')}</span><span class="lbl">Tes selesai</span><span class="val">${H.length}</span></div>
+            <div class="stat"><span class="ico">${ic('trophy')}</span><span class="lbl">Skor terbaik</span><span class="val">${best}</span></div>
+            <div class="stat"><span class="ico">${ic('target')}</span><span class="lbl">Materi prioritas</span><span class="val">${prio}</span></div>
+          </div>
+        </section>
+        ${warn}${resume}${login}
+        <div class="stack">
+          <h3>Mulai tes</h3>
+          <div class="modes">
+            <button class="mode" data-act="start" data-arg="exam"><strong>Simulasi ujian</strong><span class="small muted">Timer per section: Listening 35 menit, Structure 25 menit, Reading 55 menit. Pembahasan muncul setelah selesai.</span></button>
+            <button class="mode" data-act="start" data-arg="practice"><strong>Mode latihan</strong><span class="small muted">Tanpa batas waktu. Jawaban dan pembahasan bisa dicek per soal.</span></button>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="row between"><h3>Tes terbaru</h3>${H.length > 3 ? '<button class="link" data-act="go" data-arg="history">Lihat semua</button>' : ''}</div>
+          ${recent.length ? `<div class="cards">${recent.map(histCard).join('')}</div>` : '<div class="card"><p class="muted">Belum ada tes tersimpan. Selesaikan satu tes dan hasilnya muncul di sini.</p></div>'}
+        </div>
+      </div>`;
+    }
+    function startNew(mode) {
+      const doIt = () => {
+        S = { mode, cur: 0, answers: {}, flags: {}, timers: { ...SEC_TIME }, startedAt: Date.now(), active: 0 };
+        for (const k in checked) delete checked[k];
+        transcriptOpen = false; saveProg(); go('test');
+      };
+      if (S) dialog('Mulai tes baru?', 'Progres tes yang belum selesai akan diganti dan tidak bisa dikembalikan.', 'Ya, mulai baru', doIt, true);
+      else doIt();
+    }
+
+    // =========================================================================
+    // HALAMAN TES
+    // =========================================================================
+    function vTest() {
+      if (!S) return null;
+      const q = QUESTIONS[S.cur], sec = q.sec, n = answeredCount(S.answers);
+      const tabs = [1, 2, 3].map((s) => `<button role="tab" aria-selected="${s === sec}" data-act="sec" data-arg="${s}">${SEC_SHORT[s]}<span class="rng"> ${SEC_RANGE[s]}</span></button>`).join('');
+      const timer = S.mode === 'exam' ? `<span class="timer" id="timer" title="Sisa waktu section ini">${fmtClock(S.timers[sec])}</span>` : '';
+      const bar = `<div class="toolbar">
+        <div class="bar">
+          <div class="tabs" role="tablist">${tabs}</div>
+          <div class="row">
+            ${timer}
+            <button class="btn sm" data-act="toggleNav" aria-expanded="${navOpen}">Navigasi soal (${n}/140)</button>
+            <button class="btn sm primary" data-act="finish"><span>Selesai<span class="lg"> &amp; lihat hasil</span></span></button>
+          </div>
+        </div>
+        <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progfill" style="width:${(n / 140) * 100}%"></div></div>
+      </div>`;
+      const first = QUESTIONS.findIndex((x) => x.sec === sec), cnt = SEC_TOTAL[sec];
+      const grid = QUESTIONS.slice(first, first + cnt).map((x, i) => {
+        const cls = [S.answers[x.id] !== undefined ? 'done' : '', S.flags[x.id] ? 'flag' : '', first + i === S.cur ? 'cur' : ''].join(' ');
+        return `<button class="${cls}" data-act="jump" data-arg="${first + i}" aria-label="Soal ${x.id}">${x.id}</button>`;
+      }).join('');
+      const panel = navOpen ? `<div class="navpanel"><div class="row between"><h4>${SEC_NAME[sec]}, soal ${SEC_RANGE[sec]}</h4></div><div class="navgrid">${grid}</div>
+        <div class="legend"><span><i style="background:var(--ok-bg)"></i>Dijawab</span><span><i style="background:var(--warn-bg)"></i>Ditandai ragu</span><span><i></i>Kosong</span><span><i style="outline:2px solid var(--primary)"></i>Soal aktif</span></div></div>` : '';
+
+      let passage = '';
+      if (sec === 3) {
+        const p = PASSAGES.find((x) => x.id === q.passageId);
+        passage = `<div class="card passage" id="passage"><div class="row between" style="margin-bottom:8px"><span class="tag">Teks ${p.id}</span><span class="small muted">${esc(p.topic)}</span></div><h3 style="margin-bottom:12px">${esc(p.title)}</h3>${p.paragraphs.map((t) => `<p>${t}</p>`).join('')}</div>`;
+      }
+      return `<div class="page wide">${bar}${panel}<div class="testbody ${sec === 3 ? 'split' : ''}">${passage}${questionCard(q)}</div></div>`;
+    }
+    function fmtClock(s) { return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+    function questionCard(q) {
+      const L = ['A', 'B', 'C', 'D'], a = S.answers[q.id], shown = S.mode === 'practice' && checked[q.id];
+      const opts = q.options.map((o, i) => {
+        let cls = 'opt';
+        if (shown) { if (i === q.ans) cls += ' right'; else if (i === a) cls += ' wrong'; }
+        return `<button class="${cls}" data-act="pick" data-arg="${i}" aria-pressed="${a === i}"><span class="let">${L[i]}</span><span>${esc(o)}</span></button>`;
+      }).join('');
+      let audio = '';
+      if (q.sec === 1) {
+        const g = q.group ? LISTENING_GROUPS[q.group] : null, lines = g ? g.script : q.script;
+        audio = `<div class="audio">
+          <div class="row between"><strong>${g ? esc(g.title) : 'Audio soal ' + q.id}</strong><label class="small row" style="gap:6px">Kecepatan
+            <select data-change="speed" aria-label="Kecepatan audio"><option value="0.85" ${speed === 0.85 ? 'selected' : ''}>0,85x</option><option value="1" ${speed === 1 ? 'selected' : ''}>1x</option><option value="1.15" ${speed === 1.15 ? 'selected' : ''}>1,15x</option></select></label></div>
+          <div class="row"><button class="btn primary sm" data-act="play">Putar audio</button><button class="btn sm" data-act="stop">Hentikan</button><span class="small muted" id="astat">Tekan Putar audio untuk mendengarkan.</span></div>
+          <div class="btn-row"><button class="btn sm" data-act="transcript">${transcriptOpen ? 'Sembunyikan transkrip' : 'Tampilkan transkrip'}</button></div>
+          <details class="voices"><summary>Pengaturan suara pria dan wanita</summary><div class="stack" id="voicebox" style="margin-top:10px">${voiceBox()}</div></details>
+          ${transcriptOpen ? `<div class="transcript">${lines.map((l) => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
+        </div>`;
+      }
+      const practice = S.mode === 'practice' ? `<div class="btn-row" style="margin-top:16px"><button class="btn sm" data-act="check">Cek jawaban &amp; pembahasan</button></div>` + (shown ? explainBox(q, a) : '') : '';
+      return `<div class="card">
+        <div class="qhead"><div class="row"><strong>Soal ${q.id}</strong><span class="tag">${esc(q.part)}</span></div>
+          <button class="btn sm" data-act="flag" aria-pressed="${!!S.flags[q.id]}">${S.flags[q.id] ? 'Ragu ditandai' : 'Tandai ragu'}</button></div>
+        ${audio}<div class="qprompt">${q.prompt}</div><div class="opts">${opts}</div>${practice}
+        <div class="qfoot"><button class="btn" data-act="prev" title="Pintasan: tombol panah kiri" ${S.cur === 0 ? 'disabled' : ''}>Sebelumnya</button>
+          <button class="btn primary" data-act="next" title="Pintasan: tombol panah kanan">${S.cur === 139 ? 'Selesai' : 'Selanjutnya'}</button></div>
+      </div>`;
+    }
+    function explainBox(q, a) {
+      const L = ['A', 'B', 'C', 'D'], ok = a === q.ans;
+      return `<div class="explain"><strong>${a === undefined ? 'Belum dijawab' : ok ? 'Jawaban Anda benar' : 'Jawaban Anda kurang tepat'}. Kunci: (${L[q.ans]}) ${esc(q.options[q.ans])}</strong><p>${q.exp}</p></div>`;
+    }
+    function startTimer() { if (S && !timerId) timerId = setInterval(tick, 1000); }
+    function tick() {
+      if (!S || view !== 'test') return;
+      S.active = (S.active || 0) + 1;
+      if (S.mode === 'exam') {
+        const sec = QUESTIONS[S.cur].sec;
+        if (S.timers[sec] > 0) {
+          S.timers[sec]--;
+          const t = $('#timer'); if (t) { t.textContent = fmtClock(S.timers[sec]); t.classList.toggle('low', S.timers[sec] < 300); }
+        } else if (sec < 3) {
+          live(`Waktu Section ${sec} habis. Pindah ke Section ${sec + 1}.`);
+          S.cur = QUESTIONS.findIndex((x) => x.sec === sec + 1); saveProg(); stopAudio(); renderKeep(true);
+        } else { finishNow(); return; }
+      }
+      if (S.active % 10 === 0) saveProg();
+    }
+    function move(i) {
+      if (i < 0 || i > 139) return;
+      stopAudio();
+      const samePassage = QUESTIONS[i].passageId === QUESTIONS[S.cur].passageId;
+      S.cur = i; saveProg(); renderKeep(!samePassage); window.scrollTo(0, 0);
+    }
+    function finishDialog() {
+      const n = answeredCount(S.answers), fl = Object.keys(S.flags).filter((k) => S.flags[k]).length, blank = 140 - n;
+      dialog('Selesaikan tes?', `<p>${n} dari 140 soal terjawab${fl ? `, ${fl} ditandai ragu` : ''}.</p>${blank ? `<p style="margin-top:8px">${blank} soal kosong dihitung salah. TOEFL ITP tidak mengurangi nilai untuk jawaban salah, jadi sebaiknya semua soal diisi.</p>` : ''}<p style="margin-top:8px">Hasil akan disimpan di Riwayat.</p>`, 'Selesai & simpan hasil', finishNow);
+    }
+    function finishNow() {
+      if (!S) return;
+      const sc = score(S.answers);
+      const att = { id: 't' + Date.now().toString(36), startedAt: S.startedAt, finishedAt: Date.now(), duration: S.active || 0, mode: S.mode, answers: S.answers, flags: S.flags, raw: sc.raw, scaled: sc.scaled, total: sc.total, note: '', synced: false };
+      H.unshift(att);
+      const saved = lsSet(LS_HIST, H);
+      S = null; lsDel(LS_PROG); lsDel(LS_OLD);
+      go('result', { id: att.id, saved });
+      syncAll();
+    }
+
+    // =========================================================================
+    // AUDIO
+    // =========================================================================
+    const LS_VOICE = 'ptesol_upi_voices_v1';
+    let vsel = lsGet(LS_VOICE) || {};
+    const FEM = /female|woman|zira|samantha|karen|moira|tessa|victoria|fiona|susan|hazel|jenny|aria|\bava\b|allison|serena|kate|libby|sonia|natasha|catherine|emma|michelle|joanna|salli|kendra|kimberly|ivy|amy|google us english/i;
+    const MAL = /\bmale\b|david|mark\b|alex\b|daniel|fred\b|george|ryan|guy\b|james|tom\b|aaron|arthur|oliver|rishi|liam|brian|joey|matthew|justin|eric\b|christopher|roger|google uk english male/i;
+    function voiceSet() {
+      const all = ('speechSynthesis' in window ? window.speechSynthesis.getVoices() : []).filter((v) => /^en([-_]|$)/i.test(v.lang));
+      const byName = (n) => all.find((v) => v.name === n);
+      const us = (arr) => arr.sort((x, y) => (/en[-_]US/i.test(y.lang) ? 1 : 0) - (/en[-_]US/i.test(x.lang) ? 1 : 0));
+      let fem = byName(vsel.female) || us(all.filter((v) => FEM.test(v.name)))[0];
+      let mal = byName(vsel.male) || us(all.filter((v) => !FEM.test(v.name) && MAL.test(v.name) && v !== fem))[0];
+      if (!fem) fem = all.find((v) => v !== mal);
+      if (!mal) mal = all.find((v) => v !== fem);
+      const nar = all.find((v) => v !== fem && v !== mal) || mal || fem;
+      return { all, fem, mal, nar, distinct: !!(fem && mal && fem !== mal) };
+    }
+    function speakerOf(who) { return who === 'Woman' || who === 'Lecturer' ? 'f' : who === 'Narrator' ? 'n' : 'm'; }
+    function utter(text, role, vs, tok, last) {
+      const u = new SpeechSynthesisUtterance(text);
+      const v = role === 'f' ? vs.fem : role === 'm' ? vs.mal : vs.nar;
+      u.lang = v ? v.lang : 'en-US'; if (v) u.voice = v;
+      u.rate = speed;
+      u.pitch = vs.distinct ? 1 : role === 'f' ? 1.3 : role === 'm' ? 0.8 : 1; // hanya satu suara: bedakan lewat nada
+      if (last) u.onend = () => { const s = $('#astat'); if (tok === audioTok && s) s.textContent = 'Selesai. Tekan Putar audio untuk mengulang.'; };
+      window.speechSynthesis.speak(u);
+    }
+    function playAudio() {
+      const st = $('#astat');
+      if (!('speechSynthesis' in window)) { if (st) st.textContent = 'Browser ini tidak mendukung audio. Gunakan transkrip.'; return; }
+      stopAudio();
+      const q = QUESTIONS[S.cur], lines = q.group ? LISTENING_GROUPS[q.group].script : q.script, tok = ++audioTok, vs = voiceSet();
+      if (st) st.textContent = 'Memutar audio...';
+      let who = 'Narrator';
+      lines.forEach((line, i) => {
+        const m = line.match(/^(Man|Woman|Narrator|Professor|Lecturer):\s*/i);
+        if (m) who = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(); // baris tanpa label = lanjutan pembicara sebelumnya
+        utter(m ? line.slice(m[0].length) : line, speakerOf(who), vs, tok, i === lines.length - 1);
+      });
+    }
+    function voiceTest() {
+      if (!('speechSynthesis' in window)) return;
+      stopAudio(); const vs = voiceSet(), tok = ++audioTok;
+      utter('Hello, this is the woman voice.', 'f', vs, tok, false);
+      utter('And this is the man voice.', 'm', vs, tok, false);
+      utter('This is the narrator.', 'n', vs, tok, true);
+    }
+    function voiceBox() {
+      const vs = voiceSet();
+      if (!vs.all.length) return '<p class="small muted">Perangkat belum melaporkan suara bahasa Inggris. Muat ulang halaman, atau pasang suara bahasa Inggris di pengaturan perangkat. Sementara itu pria dan wanita dibedakan lewat nada.</p>';
+      const opt = (sel) => vs.all.map((v) => `<option value="${esc(v.name)}" ${sel && sel.name === v.name ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+      return `<div class="vrow"><label class="field">Suara wanita<select data-change="voice" data-arg="female">${opt(vs.fem)}</select></label>
+        <label class="field">Suara pria<select data-change="voice" data-arg="male">${opt(vs.mal)}</select></label></div>
+        ${vs.distinct ? '' : '<p class="small">Perangkat ini hanya punya satu suara bahasa Inggris, jadi pria dan wanita dibedakan lewat nada. Pasang suara tambahan di pengaturan perangkat agar lebih jelas.</p>'}
+        <div><button class="btn sm" data-act="voicetest">Coba suara</button></div>`;
+    }
+    function stopAudio() { audioTok++; if ('speechSynthesis' in window) window.speechSynthesis.cancel(); const s = $('#astat'); if (s) s.textContent = 'Audio dihentikan.'; }
+
+    // =========================================================================
+    // HASIL & ANALISIS KELEMAHAN
+    // =========================================================================
+    function vResult() {
+      const a = findAtt(ctx.id); if (!a) return null;
+      const i = H.indexOf(a), prev = H[i + 1], d = prev ? a.total - prev.total : null;
+      const delta = d === null ? '' : d === 0 ? 'Sama dengan tes sebelumnya.' : `${d > 0 ? 'Naik' : 'Turun'} ${Math.abs(d)} poin dari tes sebelumnya.`;
+      const bench = [['Program S1 (Sarjana)', 450], ['Program S2 (Magister)', 500], ['Program S3 (Doktor)', 550]].map(([l, r]) => {
+        const ok = a.total >= r;
+        return `<div><span>${l}<br><span class="small muted mono">Minimal ${r}</span></span><span class="tag ${ok ? 'ok' : ''}">${ok ? 'Memenuhi' : 'Belum, kurang ' + (r - a.total)}</span></div>`;
+      }).join('');
+      const rows = [1, 2, 3].map((s) => `<tr><td>${SEC_NAME[s]}</td><td class="num">${a.raw[s]} / ${SEC_TOTAL[s]}</td><td class="num">${Math.round((a.raw[s] / SEC_TOTAL[s]) * 100)}%</td><td class="num"><strong>${a.scaled[s]}</strong></td></tr>`).join('');
+      return `<div class="page">
+        <div class="page-head"><div class="stack"><h2>Hasil tes</h2>
+          <p class="muted">${fmtDate(a.finishedAt)}, ${modeLabel(a.mode)}${a.duration ? ', waktu pengerjaan ' + fmtDur(a.duration) : ''}</p></div>
+          <div class="btn-row"><button class="btn" data-act="review" data-arg="${a.id}">Tinjau semua jawaban</button><button class="btn" data-act="go" data-arg="history">Riwayat</button><button class="btn primary" data-act="start" data-arg="${a.mode}">Tes baru</button></div></div>
+        ${ctx.saved === false ? '<div class="notice warn">Hasil ini belum tersimpan karena penyimpanan browser tidak tersedia. Buka Riwayat lalu pakai Ekspor sebelum menutup halaman.</div>' : '<div class="notice">Hasil tersimpan di Riwayat dan bisa dibuka lagi kapan saja.</div>'}
+        <div class="card split2">
+          <div class="stack"><div class="score-box"><span class="score-big">${a.total}</span><span class="muted">dari 677 (skala 310–677)</span></div>
+            <div class="row"><span class="tag">CEFR ${cefrOf(a.total)}</span>${delta ? `<span class="small muted">${delta}</span>` : ''}</div>
+            <label class="field" style="max-width:420px">Catatan untuk tes ini<input type="text" maxlength="120" value="${esc(a.note)}" placeholder="Contoh: setelah belajar inversi" data-change="note" data-arg="${a.id}"></label></div>
+          <div class="stack"><h4>Standar skor program UPI</h4><div class="bench">${bench}</div></div>
+        </div>
+        <div class="card flush scroll-x"><table><thead><tr><th>Section</th><th class="num">Benar</th><th class="num">Akurasi</th><th class="num">Skor skala</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${analysis([a], a.id)}
+      </div>`;
+    }
+    function analysis(atts, attId, secF) {
+      let st = topicStats(atts).sort((x, y) => x.pct - y.pct || y.n - x.n);
+      if (secF) st = st.filter((x) => x.t.sec === secF);
+      const weak = st.filter((s) => s.pct < 0.7);
+      const single = atts.length === 1;
+      const secAcc = [1, 2, 3].map((s) => { const r = st.filter((x) => x.t.sec === s); const c = r.reduce((p, x) => p + x.c, 0), n = r.reduce((p, x) => p + x.n, 0); return { s, p: n ? c / n : 0 }; }).sort((x, y) => x.p - y.p);
+      let sum = secF ? (weak.length ? `Di ${SEC_NAME[secF]}, mulai dari ${weak[0].t.name.toLowerCase()}${weak[1] ? ', lalu ' + weak[1].t.name.toLowerCase() : ''}.` : `Semua materi ${SEC_NAME[secF]} berada di atas 70% benar.`) : weak.length
+        ? `Section dengan akurasi terendah adalah ${SEC_NAME[secAcc[0].s]} (${Math.round(secAcc[0].p * 100)}% benar). Urutan belajar yang disarankan: mulai dari ${weak[0].t.name.toLowerCase()}${weak[1] ? ', lalu ' + weak[1].t.name.toLowerCase() : ''}.`
+        : 'Semua kategori materi berada di atas 70% benar. Pertahankan dengan mengulang tes secara berkala.';
+      let blank = '';
+      if (single) {
+        const parts = [1, 2, 3].map((s) => ({ s, u: st.filter((x) => x.t.sec === s).reduce((p, x) => p + x.u, 0) })).filter((x) => x.u / SEC_TOTAL[x.s] >= 0.15);
+        if (parts.length) blank = `Soal kosong: ${parts.map((x) => `${SEC_SHORT[x.s]} ${x.u}`).join(', ')}. Latih manajemen waktu di section tersebut dan isi semua jawaban, karena TOEFL ITP tidak mengurangi nilai untuk jawaban salah.`;
+      }
+      const rows = st.map((x) => {
+        const l = levelOf(x.pct);
+        return `<div class="toprow"><div class="tname"><strong>${esc(x.t.name)}</strong><div class="small muted">${SEC_SHORT[x.t.sec]}, ${Math.round(x.pct * 100)}% benar</div></div>
+          <div class="bar-track" aria-hidden="true"><div class="bar-fill ${l.k === 'ok' ? '' : l.k}" style="width:${Math.round(x.pct * 100)}%"></div></div>
+          <span class="num">${x.c}/${x.n}</span><span class="tag ${l.k}">${l.label}</span></div>`;
+      }).join('');
+      const adv = weak.slice(0, 4).map((x) => `<div class="card advice">
+          <div class="row between"><h4>${esc(x.t.name)}</h4><span class="tag ${levelOf(x.pct).k}">${x.c} dari ${x.n} benar</span></div>
+          <p>${esc(x.t.why)}</p>
+          <div class="stack" style="gap:6px"><strong class="small">Yang bisa dilakukan</strong><ol>${x.t.fix.map((f) => `<li>${esc(f)}</li>`).join('')}</ol></div>
+          <div class="btn-row"><button class="btn sm" data-act="revtopic" data-arg="${x.t.key}|${attId}">Lihat soal yang salah</button></div></div>`).join('');
+      return `<section class="stack-lg">
+        <div class="stack"><h3>Materi yang perlu diperkuat</h3><p class="muted">${sum}</p>${blank ? `<div class="notice warn">${blank}</div>` : ''}</div>
+        <div class="card flush">${rows}</div>
+        <p class="small muted">Kategori dengan 3–5 soal hanya memberi gambaran awal. Ulangi tes untuk memastikan polanya.</p>
+        ${adv ? `<h3>Saran perbaikan</h3><div class="stack">${adv}</div>` : ''}
+      </section>`;
+    }
+
+    // =========================================================================
+    // REVIEW JAWABAN
+    // =========================================================================
+    function vReview() {
+      const a = findAtt(ctx.id); if (!a) return null;
+      const f = { sec: ctx.sec || 'all', status: ctx.status || 'all', topic: ctx.topic || 'all' };
+      const L = ['A', 'B', 'C', 'D'];
+      const st = (q) => { const v = a.answers[q.id]; return v === undefined ? 'unanswered' : v === q.ans ? 'correct' : 'incorrect'; };
+      const list = QUESTIONS.filter((q) => (f.sec === 'all' || q.sec == f.sec) && (f.topic === 'all' || TOPIC_OF[q.id].key === f.topic) &&
+        (f.status === 'all' || (f.status === 'wrong' && st(q) !== 'correct') || (f.status === 'flagged' && a.flags[q.id]) || st(q) === f.status));
+      let lastP = null;
+      const items = list.map((q) => {
+        const s = st(q), v = a.answers[q.id];
+        let pre = '';
+        if (q.passageId && q.passageId !== lastP) { const p = PASSAGES.find((x) => x.id === q.passageId); pre = `<div class="rev"><details><summary>Teks ${p.id}: ${esc(p.title)}</summary><div style="margin-top:12px" class="passage">${p.paragraphs.map((t) => `<p>${t}</p>`).join('')}</div></details></div>`; }
+        lastP = q.passageId || null;
+        const lines = q.sec === 1 ? (q.group ? LISTENING_GROUPS[q.group].script : q.script) : null;
+        const opts = q.options.map((o, i) => {
+          const cls = i === q.ans ? 'right' : i === v ? 'wrong' : '';
+          const mark = i === q.ans && i === v ? '<span class="tag ok" style="margin-left:auto">Jawaban Anda, kunci</span>' : i === q.ans ? '<span class="tag ok" style="margin-left:auto">Kunci</span>' : i === v ? '<span class="tag bad" style="margin-left:auto">Jawaban Anda</span>' : '';
+          return `<div class="opt static ${cls}"><span class="let">${L[i]}</span><span>${esc(o)}</span>${mark}</div>`;
+        }).join('');
+        return pre + `<div class="rev">
+          <div class="row between"><div class="row"><strong>Soal ${q.id}</strong><span class="tag">${esc(TOPIC_OF[q.id].name)}</span>${a.flags[q.id] ? '<span class="tag warn">Ditandai ragu</span>' : ''}</div>
+            <span class="tag ${s === 'correct' ? 'ok' : s === 'incorrect' ? 'bad' : 'warn'}">${s === 'correct' ? 'Benar' : s === 'incorrect' ? 'Salah' : 'Kosong'}</span></div>
+          <div class="qprompt" style="margin:0">${q.prompt}</div>
+          ${lines ? `<details><summary>Transkrip audio</summary><div class="transcript" style="margin-top:8px">${lines.map((l) => `<div>${esc(l)}</div>`).join('')}</div></details>` : ''}
+          <div class="opts">${opts}</div>
+          <div class="explain"><strong>Pembahasan</strong><p>${q.exp}</p></div></div>`;
+      }).join('');
+      const sel = (name, opts, cur) => `<label class="field">${name[1]}<select data-change="rfilter" data-arg="${name[0]}">${opts.map(([v, t]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+      return `<div class="page">
+        <div class="page-head"><div class="stack"><h2>Tinjau jawaban</h2><p class="muted">Tes ${fmtDate(a.finishedAt)}, skor ${a.total}. Menampilkan ${list.length} dari 140 soal.</p></div>
+          <div class="btn-row"><button class="btn" data-act="result" data-arg="${a.id}">Kembali ke hasil</button></div></div>
+        <div class="card"><div class="filters">
+          ${sel(['sec', 'Section'], [['all', 'Semua section'], [1, 'Listening'], [2, 'Structure'], [3, 'Reading']], f.sec)}
+          ${sel(['status', 'Status jawaban'], [['all', 'Semua soal'], ['wrong', 'Salah atau kosong'], ['incorrect', 'Salah saja'], ['unanswered', 'Kosong'], ['correct', 'Benar'], ['flagged', 'Ditandai ragu']], f.status)}
+          ${sel(['topic', 'Materi'], [['all', 'Semua materi']].concat(TOPICS.map((t) => [t.key, t.name])), f.topic)}
+        </div></div>
+        <div class="card flush">${items || '<div class="empty"><p class="muted">Tidak ada soal yang cocok dengan filter ini.</p></div>'}</div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // RIWAYAT & ANALISIS GABUNGAN
+    // =========================================================================
+    let hf = { mode: 'all', q: '' };
+    function histList() {
+      const q = hf.q.trim().toLowerCase();
+      const list = H.filter((a) => (hf.mode === 'all' || a.mode === hf.mode) && (!q || (a.note || '').toLowerCase().includes(q) || fmtDate(a.finishedAt).toLowerCase().includes(q) || String(a.total).includes(q)));
+      return list.length ? `<div class="cards">${list.map(histCard).join('')}</div>` : '<div class="card empty"><p class="muted">Tidak ada tes yang cocok dengan filter ini.</p></div>';
+    }
+    function vHistory() {
+      const nEx = H.filter((a) => a.mode === 'exam').length, nPr = H.length - nEx;
+      const pill = (m, label, n) => `<button class="pill" data-act="hfilter" data-arg="${m}" aria-pressed="${hf.mode === m}">${label}<span class="n">${n}</span></button>`;
+      return `<div class="page">
+        <div class="page-head"><div class="stack"><h2>Riwayat tes</h2><p class="muted">${user ? 'Tersimpan di akun Anda dan di browser ini.' : 'Tersimpan di browser ini. Ekspor berkala sebagai cadangan, karena data bisa hilang bila cache browser dihapus.'}</p></div>
+          <div class="btn-row"><button class="btn" data-act="export" ${H.length ? '' : 'disabled'}>Ekspor JSON</button><button class="btn" data-act="import">Impor JSON</button></div></div>
+        <input type="file" id="imp" accept="application/json,.json" class="sr" tabindex="-1">
+        ${!storageOK ? '<div class="notice warn">Penyimpanan browser tidak tersedia. Riwayat hanya bertahan selama halaman terbuka. Segera ekspor bila ada hasil penting.</div>' : ''}
+        ${syncState === 'error' ? `<div class="notice warn">Sinkronisasi gagal: ${esc(syncErr)}. Data tetap aman di perangkat ini. <button class="link" data-act="syncnow">Coba lagi</button></div>` : ''}
+        ${H.length ? `<div class="toolrow"><div class="pills">${pill('all', 'Semua', H.length)}${pill('exam', 'Ujian', nEx)}${pill('practice', 'Latihan', nPr)}</div>
+          <input type="search" class="searchbox" placeholder="Cari catatan atau tanggal" aria-label="Cari tes" data-input="hsearch" value="${esc(hf.q)}"></div>
+          <div id="hlist">${histList()}</div>` : `<div class="card empty"><h3>Belum ada tes tersimpan</h3><p class="muted">Selesaikan satu tes dan hasilnya akan muncul di sini.</p><button class="btn primary" data-act="go" data-arg="home">Mulai tes</button></div>`}
+      </div>`;
+    }
+    function vInsights() {
+      const sec = ctx.sec;
+      if (!H.length) return `<div class="page"><div class="page-head"><div class="stack"><h2>Analisis materi</h2></div></div><div class="card empty"><h3>Belum ada data untuk dianalisis</h3><p class="muted">Analisis gabungan muncul setelah minimal satu tes selesai.</p><button class="btn primary" data-act="go" data-arg="home">Mulai tes</button></div></div>`;
+      const chrono = H.slice(0, 6).reverse();
+      const trend = H.length > 1 ? `<div class="card flush scroll-x"><table><thead><tr><th>Tanggal</th><th class="num">Total</th><th class="num">Perubahan</th><th class="num">Listening</th><th class="num">Structure</th><th class="num">Reading</th></tr></thead><tbody>${chrono.map((a, i) => { const d = i ? a.total - chrono[i - 1].total : null; return `<tr><td>${fmtDate(a.finishedAt)}</td><td class="num"><strong>${a.total}</strong></td><td class="num">${d === null ? '' : (d > 0 ? '+' : '') + d}</td><td class="num">${a.scaled[1]}</td><td class="num">${a.scaled[2]}</td><td class="num">${a.scaled[3]}</td></tr>`; }).join('')}</tbody></table></div>` : '';
+      const pill = (v, label) => `<button class="pill" data-act="isec" data-arg="${v}" aria-pressed="${(sec || 'all') == v}">${label}</button>`;
+      return `<div class="page"><div class="page-head"><div class="stack"><h2>Analisis materi</h2><p class="muted">Gabungan dari ${H.length} tes tersimpan. Pola yang berulang di beberapa tes lebih bisa dipercaya daripada satu tes.</p></div></div>
+        ${trend ? '<h3>Perkembangan skor</h3>' + trend : ''}
+        <div class="pills">${pill('all', 'Semua section')}${pill(1, 'Listening')}${pill(2, 'Structure')}${pill(3, 'Reading')}</div>
+        ${analysis(H, H[0].id, sec)}</div>`;
+    }
+    function vAccount() {
+      let body;
+      if (syncState === 'off') body = '<div class="notice">Sinkronisasi akun belum diaktifkan di salinan ini, jadi hasil tes hanya tersimpan di browser. Ikuti panduan untuk menghubungkan Supabase.</div>';
+      else if (syncState === 'nolib') body = '<div class="notice warn">Pustaka Supabase gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';
+      else if (user) {
+        body = `<div class="card stack-lg"><div class="row between"><div class="stack" style="gap:2px"><strong>${esc(user.email)}</strong><span class="small muted">${esc(syncLabel())}</span></div>
+          <div class="btn-row"><button class="btn primary" data-act="syncnow" ${syncing ? 'disabled' : ''}>Sinkronkan sekarang</button><button class="btn danger" data-act="logout">Keluar</button></div></div>
+          ${syncState === 'error' ? `<div class="notice warn">Sinkronisasi gagal: ${esc(syncErr)}. Data tetap aman di perangkat ini dan akan dicoba lagi.</div>` : ''}
+          <p class="small muted">Terakhir sinkron: ${lastSync ? fmtDate(lastSync) : 'belum sejak halaman dibuka'}. Perubahan belum tersinkron: ${pendingCount()}.</p></div>`;
+      } else {
+        const tab = (t, l) => `<button class="pill" data-act="atab" data-arg="${t}" aria-pressed="${authTab === t}">${l}</button>`;
+        const form = authTab === 'link'
+          ? `<form data-submit="link" class="stack"><label class="field">Email<input type="email" name="email" required autocomplete="email" placeholder="nama@email.com"></label><div class="btn-row"><button class="btn primary" type="submit">Kirim tautan masuk</button></div><p class="small muted">Tautan masuk dikirim ke email Anda. Tidak perlu kata sandi.</p></form>`
+          : `<form data-submit="pw" class="stack"><label class="field">Email<input type="email" name="email" required autocomplete="email" placeholder="nama@email.com"></label><label class="field">Kata sandi<input type="password" name="password" required minlength="6" autocomplete="current-password"></label><div class="btn-row"><button class="btn primary" type="submit" value="signin">Masuk</button><button class="btn" type="submit" value="signup">Buat akun</button></div><p class="small muted">Lupa kata sandi? Masuk lewat tab Tautan email dengan email yang sama.</p></form>`;
+        body = `<div class="card stack-lg"><div class="pills">${tab('link', 'Tautan email')}${tab('pw', 'Email dan kata sandi')}</div>${form}<div id="authmsg" class="notice${authBad ? ' warn' : ''}${authMsg ? '' : ' hidden'}">${esc(authMsg)}</div></div>`;
+      }
+      return `<div class="page" style="max-width:640px;margin:0"><div class="page-head"><div class="stack"><h2>Akun dan sinkronisasi</h2><p class="muted">Dengan akun, riwayat tes tersimpan di server dan bisa dibuka dari perangkat mana pun. Tanpa akun, riwayat hanya ada di browser ini.</p></div></div>${body}</div>`;
+    }
+    function exportHist() {
+      const blob = new Blob([JSON.stringify({ app: 'ptesol-upi', version: 2, exportedAt: new Date().toISOString(), attempts: H }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'riwayat-ptesol-upi-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    function importHist(file) {
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const data = JSON.parse(r.result), arr = Array.isArray(data) ? data : data.attempts;
+          if (!Array.isArray(arr)) throw new Error('format');
+          let added = 0;
+          arr.forEach((x) => {
+            if (!x || typeof x.id !== 'string' || !x.answers || typeof x.answers !== 'object' || H.some((h) => h.id === x.id)) return;
+            const sc = score(x.answers);
+            H.push({ id: x.id, startedAt: +x.startedAt || 0, finishedAt: +x.finishedAt || Date.now(), duration: +x.duration || 0, mode: x.mode === 'practice' ? 'practice' : 'exam', answers: x.answers, flags: x.flags || {}, raw: sc.raw, scaled: sc.scaled, total: sc.total, note: String(x.note || '').slice(0, 120), synced: false });
+            added++;
+          });
+          H.sort((p, q) => q.finishedAt - p.finishedAt); lsSet(LS_HIST, H); render(); if (added) syncAll();
+          live(added ? `${added} tes berhasil diimpor.` : 'Tidak ada tes baru di file ini.');
+          if (!added) dialog('Impor selesai', 'Tidak ada tes baru di file ini. Semua tes di dalamnya sudah ada di riwayat.', 'Mengerti', () => {});
+        } catch (e) { dialog('File tidak bisa dibaca', 'Pastikan file adalah hasil Ekspor JSON dari simulator ini.', 'Mengerti', () => {}); }
+      };
+      r.readAsText(file);
+    }
+
+    // =========================================================================
+    // DIALOG & EVENT
+    // =========================================================================
+    function dialog(title, body, label, onOk, danger) {
+      const d = $('#dlg'); d.returnValue = '';
+      d.innerHTML = `<form method="dialog" class="stack-lg"><h3>${title}</h3><div class="muted">${body}</div><div class="btn-row" style="justify-content:flex-end"><button class="btn" value="cancel">Batal</button><button class="btn ${danger ? 'danger' : 'primary'}" value="ok">${label}</button></div></form>`;
+      d.onclose = () => { if (d.returnValue === 'ok') onOk(); };
+      d.showModal();
+    }
+    const A = {
+      go: (v) => go(v),
+      start: (m) => startNew(m),
+      resume: () => go('test'),
+      discard: () => dialog('Hapus progres?', 'Jawaban pada tes yang belum selesai akan dihapus permanen.', 'Ya, hapus', () => { S = null; lsDel(LS_PROG); lsDel(LS_OLD); render(); }, true),
+      pick: (i) => { S.answers[QUESTIONS[S.cur].id] = +i; saveProg(); renderKeep(); },
+      flag: () => { const id = QUESTIONS[S.cur].id; if (S.flags[id]) delete S.flags[id]; else S.flags[id] = true; saveProg(); renderKeep(); },
+      prev: () => move(S.cur - 1),
+      next: () => (S.cur === 139 ? finishDialog() : move(S.cur + 1)),
+      sec: (s) => move(QUESTIONS.findIndex((q) => q.sec === +s)),
+      jump: (i) => move(+i),
+      toggleNav: () => { navOpen = !navOpen; renderKeep(); },
+      check: () => { checked[QUESTIONS[S.cur].id] = true; renderKeep(); },
+      play: playAudio, stop: stopAudio, voicetest: voiceTest,
+      transcript: () => { transcriptOpen = !transcriptOpen; renderKeep(); },
+      finish: finishDialog,
+      result: (id) => go('result', { id }),
+      review: (id) => go('review', { id }),
+      revtopic: (arg) => { const [t, id] = arg.split('|'); go('review', { id, topic: t, status: 'wrong' }); },
+      del: (id) => dialog('Hapus tes ini?', 'Hasil, jawaban, dan analisisnya akan dihapus dari riwayat.', 'Ya, hapus', () => { const a = findAtt(id); if (a && a.synced && user) lsSet(LS_DEL, (lsGet(LS_DEL) || []).concat(id)); H = H.filter((x) => x.id !== id); lsSet(LS_HIST, H); render(); syncAll(); }, true),
+      export: exportHist,
+      import: () => $('#imp').click(),
+      logout: logoutDialog,
+      syncnow: syncAll,
+      secgo: (n) => go('insights', { sec: +n }),
+      isec: (v) => { ctx.sec = v === 'all' ? undefined : +v; renderKeep(); },
+      hfilter: (m) => { hf.mode = m; renderKeep(); },
+      atab: (t) => { authTab = t; renderKeep(); }
+    };
+    const C = {
+      speed: (v) => { speed = parseFloat(v) || 1; },
+      voice: (v, el) => { vsel[el.dataset.arg] = v; lsSet(LS_VOICE, vsel); },
+      note: (v, el) => { const a = findAtt(el.dataset.arg); if (a) { a.note = v.slice(0, 120); a.dirty = true; lsSet(LS_HIST, H); live('Catatan disimpan.'); clearTimeout(noteT); noteT = setTimeout(syncAll, 800); } },
+      rfilter: (v, el) => { ctx[el.dataset.arg] = v; renderKeep(); }
+    };
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && A[b.dataset.act]) A[b.dataset.act](b.dataset.arg, b); });
+    document.addEventListener('change', (e) => {
+      const t = e.target.closest('[data-change]'); if (t) return C[t.dataset.change](t.value, t);
+      if (e.target.id === 'imp' && e.target.files[0]) { importHist(e.target.files[0]); e.target.value = ''; }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (view !== 'test' || !S || /^(SELECT|INPUT|TEXTAREA)$/.test(document.activeElement.tagName) || $('#dlg').open) return;
+      if (e.key === 'ArrowRight') A.next(); else if (e.key === 'ArrowLeft') A.prev();
+    });
+    document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.input === 'hsearch') { hf.q = e.target.value; const l = $('#hlist'); if (l) l.innerHTML = histList(); } });
+    document.addEventListener('submit', (e) => {
+      const f = e.target.closest('form[data-submit]'); if (!f) return;
+      e.preventDefault();
+      const kind = f.dataset.submit, fd = new FormData(f);
+      if (!sb) return;
+      if (kind === 'link') AUTH.link(fd); else AUTH.pw(fd, (e.submitter && e.submitter.value) || 'signin');
+    });
+    window.addEventListener('beforeunload', saveProg);
+    if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => { const b = $('#voicebox'); if (b && view === 'test') b.innerHTML = voiceBox(); };
+    initSync();
+    render();
+</script>
+</body>
+</html>
