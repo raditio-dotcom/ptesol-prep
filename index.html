@@ -242,10 +242,51 @@
     .vrow { display: flex; flex-wrap: wrap; gap: 12px; }
     .vrow label.field { flex: 1 1 200px; min-width: 0; }
     .vrow select { width: 100%; min-width: 0; }
+
+    [hidden] { display: none !important; }
+
+    /* ---------- halaman login (mengikuti referensi: kiri biru, kanan putih) ---------- */
+    .lgwrap { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); background: #ffffff; }
+    .lgleft { position: relative; overflow: hidden; padding: 56px 64px 40px; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, #4046e8 0%, #2a30c4 50%, #171b93 100%); color: #ffffff; }
+    .arc { position: absolute; border: 1px solid rgba(255,255,255,.1); border-radius: 50%; pointer-events: none; }
+    .arc.a1 { width: 900px; height: 1200px; right: -420px; top: -80px; } .arc.a2 { width: 780px; height: 1050px; right: -360px; top: 20px; }
+    .arc.a3 { width: 660px; height: 900px; right: -300px; top: 120px; } .arc.a4 { width: 540px; height: 750px; right: -240px; top: 220px; }
+    .lgleft-in { position: relative; z-index: 1; margin: auto 0; display: flex; flex-direction: column; gap: 24px; max-width: 560px; }
+    .lgleft h1 { margin: 0; font-size: clamp(40px, 5.2vw, 72px); line-height: 1.12; letter-spacing: -0.02em; }
+    .lgleft p { font-size: 18px; line-height: 1.55; color: #e4e6ff; }
+    .lgleft .lgcredit { position: relative; z-index: 1; font-size: 14px; color: #c9ccff; }
+    .lgright { display: flex; flex-direction: column; justify-content: center; padding: 40px 56px; background: #ffffff; color: #111111; color-scheme: light;
+      --text: #111111; --muted: #5b6270; --border: #d5d9e2; --surface: #ffffff; --surface-2: #f4f5fa; --accent: #2d33c4; --focus: #2d33c4; }
+    .lgbrand { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+    .lgcard { width: 100%; max-width: 380px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .lgcard h2 { font-size: 30px; line-height: 1.15; }
+    .lgsub { font-size: 14px; color: #5b6270; line-height: 1.5; }
+    .lgform { display: flex; flex-direction: column; gap: 6px; }
+    .lgfield input { width: 100%; min-height: 50px; padding: 12px 4px; border: 0; border-bottom: 1px solid #cfd3dc; border-radius: 0; background: transparent; color: #111111; font: inherit; font-size: 15px; transition: background-color 150ms ease, border-color 150ms ease; }
+    .lgfield input::placeholder { color: #8a90a0; }
+    .lgfield input:focus { outline: none; border-bottom: 2px solid #111111; background: #f6f7fb; }
+    .lgfield input:focus-visible { outline: none; }
+    .lgbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; padding: 10px 16px; border-radius: 10px; border: 1px solid #111111; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+    .lgbtn.dark { margin-top: 14px; background: #111111; color: #ffffff; }
+    .lgbtn.dark:hover { background: #2b2f3a; }
+    .lgbtn.line { background: #ffffff; color: #111111; border-color: #d5d9e2; }
+    .lgbtn.line:hover { background: #f4f5fa; border-color: #b9bfcc; }
+    .lgbtn:focus-visible, .lnk:focus-visible { outline: 2px solid #2d33c4; outline-offset: 2px; }
+    .lgmeta { text-align: center; font-size: 14px; color: #5b6270; }
+    .lnk { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: #111111; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .lnk:hover { color: #2d33c4; }
+    .lgright .notice { background: #f4f5fa; color: #1b1f2a; border-color: #e1e4ee; }
+    .lgright .notice.warn { background: #fff4d6; color: #7a4b00; border-color: #f2dc9b; }
+    @media (max-width: 860px) {
+      .lgwrap { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+      .lgleft { padding: 28px 24px 24px; gap: 20px; } .lgleft-in { gap: 14px; margin: 0; } .lgleft h1 { font-size: 36px; } .lgleft p { font-size: 15px; } .lgleft svg { width: 44px; height: 44px; }
+      .lgright { padding: 28px 24px 40px; gap: 28px; } .arc { opacity: .6; }
+    }
 </style>
 </head>
 <body>
-<div class="app">
+<div id="authroot" hidden></div>
+<div class="app" id="app">
   <aside class="sidebar" id="side"></aside>
   <main class="main">
     <div class="topbar" id="topbar"></div>
@@ -677,29 +718,38 @@
 
     // =========================================================================
     // LOGIN & SINKRONISASI SUPABASE
-
+    // =========================================================================
     const SB_CONFIG = {
-            url: 'https://mgzcurkrqjaiewgolvcg.supabase.co', 
-            key: 'sb_publishable_-kXjbPHoIdA3qmZsbBTJEA_flhPnUot' 
-        };
+            url: 'https://mgzcurkrqjaiewgolvcg.supabase.co',
+            key: 'sb_publishable_-kXjbPHoIdA3qmZsbBTJEA_flhPnUot'
+          };
     const LS_OWNER = 'ptesol_upi_owner_v2', LS_DEL = 'ptesol_upi_deleted_v2';
     let sb = null, user = null, syncState = 'off', syncErr = '', syncing = false, syncAgain = false, lastSync = 0;
-    let authTab = 'link', authMsg = '', authBad = false, noteT = null;
+    let authTab = 'signin', authMsg = '', authBad = false, noteT = null;
+    const sbConfigured = () => !!(SB_CONFIG.url && SB_CONFIG.key);
+    let recovering = /type=recovery/.test(location.hash);           // dibuka dari tautan 'atur ulang kata sandi'
+    if (recovering) authTab = 'recovery';
+    const isGated = () => !user || recovering;   // SELALU terkunci sampai login (dan sandi baru dibuat saat pemulihan)
+    let authReady = !sbConfigured(), lastGate = null;
     const pendingCount = () => H.filter((a) => !a.synced || a.dirty).length + (lsGet(LS_DEL) || []).length;
     const rowOf = (a) => ({ user_id: user.id, id: a.id, mode: a.mode, started_at: a.startedAt ? new Date(a.startedAt).toISOString() : null, finished_at: new Date(a.finishedAt).toISOString(), duration: a.duration || 0, answers: a.answers, flags: a.flags || {}, raw: a.raw, scaled: a.scaled, total: a.total, note: a.note || '' });
     const attOf = (r) => ({ id: r.id, mode: r.mode, startedAt: r.started_at ? Date.parse(r.started_at) : 0, finishedAt: Date.parse(r.finished_at), duration: r.duration || 0, answers: r.answers || {}, flags: r.flags || {}, raw: r.raw, scaled: r.scaled, total: r.total, note: r.note || '', synced: true });
 
     function initSync() {
       if (!SB_CONFIG.url || !SB_CONFIG.key) { syncState = 'off'; return; }
-      if (!window.supabase) { syncState = 'nolib'; return; }
+      if (!window.supabase) { syncState = 'nolib'; authReady = true; return; }
       sb = window.supabase.createClient(SB_CONFIG.url, SB_CONFIG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
       syncState = 'idle';
+      setTimeout(() => { if (!authReady) { authReady = true; paintAll(true); } }, 4000); // cadangan bila sesi tidak kunjung terbaca
       sb.auth.onAuthStateChange((ev, session) => {
         const u = session ? session.user : null;
         setTimeout(() => { // hindari memanggil API Supabase langsung di dalam callback
+          const wasReady = authReady; authReady = true;
+          if (ev === 'PASSWORD_RECOVERY') { recovering = true; authTab = 'recovery'; }
           if (u && (!user || user.id !== u.id)) { user = u; onLogin(); }
           else if (!u && user) { user = null; paintAll(); }
-          else paintAll();
+          else paintAll(!wasReady); // sesi selesai dibaca: ganti layar muat dengan formulir
+          if (ev === 'PASSWORD_RECOVERY') paintAll(true);
         }, 0);
       });
     }
@@ -745,6 +795,27 @@
     function setAuth(t, bad) { authMsg = t; authBad = !!bad; const el = $('#authmsg'); if (el) { el.textContent = t; el.className = 'notice' + (bad ? ' warn' : ''); } }
     const redirectUrl = () => location.href.split('#')[0].split('?')[0];
     const AUTH = {
+      async google() {
+        setAuth('Mengarahkan ke Google...');
+        const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectUrl() } });
+        if (error) setAuth('Gagal: ' + error.message, true);
+      },
+      async forgot(fd) {
+        const email = String(fd.get('email') || '').trim(); if (!email) return;
+        setAuth('Mengirim tautan...');
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() });
+        setAuth(error ? 'Gagal: ' + error.message : `Jika ${email} terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Cek email Anda.`, !!error);
+      },
+      async recovery(fd) {
+        const password = String(fd.get('password') || '');
+        if (password.length < 6) return setAuth('Kata sandi minimal 6 karakter.', true);
+        if (password !== String(fd.get('password2') || '')) return setAuth('Kata sandi dan konfirmasinya belum sama.', true);
+        setAuth('Menyimpan kata sandi baru...');
+        const { error } = await sb.auth.updateUser({ password });
+        if (error) return setAuth('Gagal: ' + error.message, true);
+        recovering = false; authTab = 'signin'; history.replaceState(null, '', location.pathname + location.search);
+        view = 'home'; paintAll(true);
+      },
       async link(fd) {
         const email = String(fd.get('email') || '').trim(); if (!email) return;
         setAuth('Mengirim tautan masuk...');
@@ -754,6 +825,7 @@
       async pw(fd, kind) {
         const email = String(fd.get('email') || '').trim(), password = String(fd.get('password') || '');
         if (!email || password.length < 6) return setAuth('Isi email dan kata sandi (minimal 6 karakter).', true);
+        if (kind === 'signup' && password !== String(fd.get('password2') || '')) return setAuth('Kata sandi dan konfirmasinya belum sama.', true);
         setAuth(kind === 'signup' ? 'Membuat akun...' : 'Masuk...');
         if (kind === 'signup') {
           const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectUrl() } });
@@ -840,8 +912,17 @@
       else right += '<button class="link" data-act="go" data-arg="account">Masuk</button>';
       $('#topbar').innerHTML = `<div class="crumb">${ic('layers')}<span>PTESOL UPI</span><span>/</span><strong>${VIEW_TITLE[view]}</strong></div><div class="top-actions">${right}</div>`;
     }
-    function paintAll() { if (['home', 'history', 'insights', 'account'].includes(view)) render(); else { paintSide(); paintTop(); } }
+    function paintAll(force) {
+      const g = isGated() || !authReady;
+      if (force || g !== lastGate) { if (lastGate === true && !g) view = 'home'; render(); return; } // status gerbang berubah
+      if (g) return;                                                                      // jangan timpa formulir yang sedang diisi
+      if (['home', 'history', 'insights', 'account'].includes(view)) render(); else { paintSide(); paintTop(); }
+    }
     function render() {
+      const gate = isGated() || !authReady;
+      lastGate = gate;
+      $('#app').hidden = gate; $('#authroot').hidden = !gate;
+      if (gate) { stopAudio(); clearInterval(timerId); timerId = null; $('#authroot').innerHTML = vAuth(); return; }
       paintSide(); paintTop();
       const fn = { home: vHome, test: vTest, result: vResult, review: vReview, history: vHistory, insights: vInsights, account: vAccount }[view];
       const html = fn();
@@ -880,7 +961,7 @@
           <div class="btn-row"><button class="btn primary sm" data-act="resume">Lanjutkan tes</button><button class="btn sm" data-act="discard">Hapus progres</button></div>
         </div>` : '';
       const warn = !storageOK ? `<div class="notice warn">Penyimpanan browser tidak tersedia, jadi hasil tes tidak akan tersimpan setelah halaman ditutup. Gunakan Ekspor di halaman Riwayat atau masuk ke akun.</div>` : '';
-      const login = syncState === 'idle' && !user ? `<div class="notice row between"><span>Masuk agar riwayat tes tersimpan di akun dan bisa dibuka dari perangkat lain.</span><button class="btn sm primary" data-act="go" data-arg="account">Masuk</button></div>` : '';
+      const login = '';
       const recent = H.slice(0, 3);
       return `<div class="page">
         <section class="hero">
@@ -1217,6 +1298,42 @@
         <div class="pills">${pill('all', 'Semua section')}${pill(1, 'Listening')}${pill(2, 'Structure')}${pill(3, 'Reading')}</div>
         ${analysis(H, H[0].id, sec)}</div>`;
     }
+    const G_LOGO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+    const STAR = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M32 6v52M6 32h52M13.6 13.6l36.8 36.8M50.4 13.6L13.6 50.4"/></svg>';
+    function vAuth() {
+      const lnk = (t, label) => `<button type="button" class="lnk" data-act="atab" data-arg="${t}">${label}</button>`;
+      const field = (name, label, type, ph, ac) => `<label class="lgfield"><span class="sr">${label}</span><input type="${type}" name="${name}" placeholder="${ph}" aria-label="${label}" required ${type === 'password' ? 'minlength="6"' : ''} autocomplete="${ac}"></label>`;
+      const email = field('email', 'Email', 'email', 'Email', 'email');
+      const offNote = syncState === 'off' ? '<div class="notice warn" role="alert">Login belum aktif karena aplikasi belum terhubung ke Supabase. Isi URL dan key proyek di bagian SB_CONFIG pada file, lalu simpan.</div>' : '';
+      const msg = `<div id="authmsg" class="notice${authBad ? ' warn' : ''}${authMsg ? '' : ' hidden'}" role="status">${esc(authMsg)}</div>`;
+      const google = (label) => `<button type="button" class="lgbtn line" data-act="google">${G_LOGO}<span>${label}</span></button>`;
+      const M = {
+        signin: { t: 'Selamat datang kembali!', sub: `Belum punya akun? ${lnk('signup', 'Buat akun baru')}, gratis dan kurang dari satu menit.`,
+          body: `<form data-submit="signin" class="lgform">${email}${field('password', 'Kata sandi', 'password', 'Kata sandi', 'current-password')}<button class="lgbtn dark" type="submit">Masuk</button></form>${google('Masuk dengan Google')}${msg}<p class="lgmeta">Lupa kata sandi? ${lnk('forgot', 'Klik di sini')}</p><p class="lgmeta">${lnk('link', 'Masuk dengan tautan email')}</p>` },
+        signup: { t: 'Buat akun baru', sub: `Sudah punya akun? ${lnk('signin', 'Masuk')}`,
+          body: `<form data-submit="signup" class="lgform">${email}${field('password', 'Kata sandi', 'password', 'Kata sandi (minimal 6 karakter)', 'new-password')}${field('password2', 'Ulangi kata sandi', 'password', 'Ulangi kata sandi', 'new-password')}<button class="lgbtn dark" type="submit">Buat akun</button></form>${google('Daftar dengan Google')}${msg}<p class="lgmeta">Bila diminta, konfirmasi lewat email yang kami kirim.</p>` },
+        forgot: { t: 'Atur ulang kata sandi', sub: 'Masukkan email Anda. Kami kirim tautan untuk membuat kata sandi baru.',
+          body: `<form data-submit="forgot" class="lgform">${email}<button class="lgbtn dark" type="submit">Kirim tautan</button></form>${msg}<p class="lgmeta">${lnk('signin', 'Kembali ke halaman masuk')}</p>` },
+        link: { t: 'Masuk dengan tautan email', sub: 'Kami kirim tautan masuk ke email Anda. Tanpa kata sandi.',
+          body: `<form data-submit="link" class="lgform">${email}<button class="lgbtn dark" type="submit">Kirim tautan masuk</button></form>${msg}<p class="lgmeta">${lnk('signin', 'Kembali ke halaman masuk')}</p>` },
+        recovery: { t: 'Buat kata sandi baru', sub: 'Tautan Anda valid. Tentukan kata sandi baru untuk akun ini.',
+          body: `<form data-submit="recovery" class="lgform">${field('password', 'Kata sandi baru', 'password', 'Kata sandi baru', 'new-password')}${field('password2', 'Ulangi kata sandi', 'password', 'Ulangi kata sandi', 'new-password')}<button class="lgbtn dark" type="submit">Simpan kata sandi</button></form>${msg}` }
+      };
+      const m = M[authTab] || M.signin;
+      let card;
+      if (!authReady) card = '<div class="stack"><h2>Memuat</h2><p class="lgsub">Memeriksa sesi...</p></div>';
+      else if (syncState === 'nolib') card = '<div class="stack"><h2>Tidak bisa memuat login</h2><p class="lgsub">Pustaka login gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</p></div><button class="lgbtn dark" data-act="reload">Muat ulang</button>';
+      else card = `<div class="stack"><h2>${m.t}</h2><p class="lgsub">${m.sub}</p></div>${offNote}${m.body}`;
+      return `<div class="lgwrap">
+        <section class="lgleft">
+          <div class="arc a1"></div><div class="arc a2"></div><div class="arc a3"></div><div class="arc a4"></div>
+          <div class="lgleft-in">${STAR}<h1>Halo,<br>Selamat Datang di Simulasi PTESOL UPI! <span aria-hidden="true">👋</span></h1>
+            <p>Website ini dibuat unutuk kamu yang ingin belajar untuk mempersiapkan PTESOL UPI dengan baik, semangat ya!</p></div>
+          <p class="lgcredit">Developed by Raditio Bima Armanda</p>
+        </section>
+        <section class="lgright"><div class="lgcard"><div class="lgbrand">PTESOL UPI</div>${card}</div></section>
+      </div>`;
+    }
     function vAccount() {
       let body;
       if (syncState === 'off') body = '<div class="notice">Sinkronisasi akun belum diaktifkan di salinan ini, jadi hasil tes hanya tersimpan di browser. Ikuti panduan untuk menghubungkan Supabase.</div>';
@@ -1226,13 +1343,7 @@
           <div class="btn-row"><button class="btn primary" data-act="syncnow" ${syncing ? 'disabled' : ''}>Sinkronkan sekarang</button><button class="btn danger" data-act="logout">Keluar</button></div></div>
           ${syncState === 'error' ? `<div class="notice warn">Sinkronisasi gagal: ${esc(syncErr)}. Data tetap aman di perangkat ini dan akan dicoba lagi.</div>` : ''}
           <p class="small muted">Terakhir sinkron: ${lastSync ? fmtDate(lastSync) : 'belum sejak halaman dibuka'}. Perubahan belum tersinkron: ${pendingCount()}.</p></div>`;
-      } else {
-        const tab = (t, l) => `<button class="pill" data-act="atab" data-arg="${t}" aria-pressed="${authTab === t}">${l}</button>`;
-        const form = authTab === 'link'
-          ? `<form data-submit="link" class="stack"><label class="field">Email<input type="email" name="email" required autocomplete="email" placeholder="nama@email.com"></label><div class="btn-row"><button class="btn primary" type="submit">Kirim tautan masuk</button></div><p class="small muted">Tautan masuk dikirim ke email Anda. Tidak perlu kata sandi.</p></form>`
-          : `<form data-submit="pw" class="stack"><label class="field">Email<input type="email" name="email" required autocomplete="email" placeholder="nama@email.com"></label><label class="field">Kata sandi<input type="password" name="password" required minlength="6" autocomplete="current-password"></label><div class="btn-row"><button class="btn primary" type="submit" value="signin">Masuk</button><button class="btn" type="submit" value="signup">Buat akun</button></div><p class="small muted">Lupa kata sandi? Masuk lewat tab Tautan email dengan email yang sama.</p></form>`;
-        body = `<div class="card stack-lg"><div class="pills">${tab('link', 'Tautan email')}${tab('pw', 'Email dan kata sandi')}</div>${form}<div id="authmsg" class="notice${authBad ? ' warn' : ''}${authMsg ? '' : ' hidden'}">${esc(authMsg)}</div></div>`;
-      }
+      } else body = '<div class="notice">Silakan masuk terlebih dahulu.</div>';
       return `<div class="page" style="max-width:640px;margin:0"><div class="page-head"><div class="stack"><h2>Akun dan sinkronisasi</h2><p class="muted">Dengan akun, riwayat tes tersimpan di server dan bisa dibuka dari perangkat mana pun. Tanpa akun, riwayat hanya ada di browser ini.</p></div></div>${body}</div>`;
     }
     function exportHist() {
@@ -1298,7 +1409,9 @@
       secgo: (n) => go('insights', { sec: +n }),
       isec: (v) => { ctx.sec = v === 'all' ? undefined : +v; renderKeep(); },
       hfilter: (m) => { hf.mode = m; renderKeep(); },
-      atab: (t) => { authTab = t; renderKeep(); }
+      atab: (t) => { authTab = t; authMsg = ''; authBad = false; render(); const i = $('#authroot input'); if (i) i.focus(); },
+      google: () => { if (sb) AUTH.google(); else setAuth('Belum terhubung ke Supabase, jadi login belum bisa dipakai.', true); },
+      reload: () => location.reload()
     };
     const C = {
       speed: (v) => { speed = parseFloat(v) || 1; },
@@ -1320,8 +1433,8 @@
       const f = e.target.closest('form[data-submit]'); if (!f) return;
       e.preventDefault();
       const kind = f.dataset.submit, fd = new FormData(f);
-      if (!sb) return;
-      if (kind === 'link') AUTH.link(fd); else AUTH.pw(fd, (e.submitter && e.submitter.value) || 'signin');
+      if (!sb) return setAuth('Belum terhubung ke Supabase, jadi login belum bisa dipakai.', true);
+      if (kind === 'link') AUTH.link(fd); else if (kind === 'forgot') AUTH.forgot(fd); else if (kind === 'recovery') AUTH.recovery(fd); else AUTH.pw(fd, kind);
     });
     window.addEventListener('beforeunload', saveProg);
     if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => { const b = $('#voicebox'); if (b && view === 'test') b.innerHTML = voiceBox(); };
