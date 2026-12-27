@@ -793,18 +793,45 @@
       if (syncAgain) { syncAgain = false; syncAll(); }
     }
     function setAuth(t, bad) { authMsg = t; authBad = !!bad; const el = $('#authmsg'); if (el) { el.textContent = t; el.className = 'notice' + (bad ? ' warn' : ''); } }
+
+    // pesan error login dalam bahasa Indonesia + jeda tombol kirim email (Supabase membatasi permintaan email per alamat)
+    let cooldownUntil = 0, cdTimer = null;
+    const COOL_FORMS = ['signup', 'link', 'forgot'];
+    function applyCooldown() {
+      const left = Math.ceil((cooldownUntil - Date.now()) / 1000);
+      COOL_FORMS.forEach((k) => document.querySelectorAll(`#authroot form[data-submit="${k}"] button[type=submit]`).forEach((b) => {
+        if (!b.dataset.label) b.dataset.label = b.textContent;
+        if (left > 0) { b.disabled = true; b.textContent = `${b.dataset.label} (${left} dtk)`; } else { b.disabled = false; b.textContent = b.dataset.label; }
+      }));
+      if (left <= 0 && cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+    }
+    function startCooldown(sec) { cooldownUntil = Date.now() + sec * 1000; applyCooldown(); clearInterval(cdTimer); cdTimer = setInterval(applyCooldown, 1000); }
+    function authErr(error) {
+      const m = String((error && error.message) || '');
+      const sec = (m.match(/after (\d+) seconds?/i) || [])[1];
+      if ((error && error.status === 429) || sec || /rate limit/i.test(m)) {
+        if (sec) { startCooldown(+sec); return `Terlalu cepat. Demi keamanan, coba lagi setelah ${sec} detik. Jika Anda sebelumnya sudah menekan tombol ini, cek email Anda (termasuk folder spam) karena emailnya mungkin sudah terkirim.`; }
+        startCooldown(120);
+        return 'Terlalu banyak permintaan email dalam waktu singkat. Tunggu beberapa menit lalu coba lagi, atau pakai Masuk dengan Google.';
+      }
+      if (/already (been )?registered/i.test(m)) return 'Email ini sudah terdaftar. Silakan masuk.';
+      if (/invalid login credentials/i.test(m)) return 'Email atau kata sandi salah.';
+      if (/email not confirmed/i.test(m)) return 'Email belum dikonfirmasi. Buka email Anda (cek juga folder spam) lalu klik tautan konfirmasinya.';
+      return 'Gagal: ' + m;
+    }
     const redirectUrl = () => location.href.split('#')[0].split('?')[0];
     const AUTH = {
       async google() {
         setAuth('Mengarahkan ke Google...');
         const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectUrl() } });
-        if (error) setAuth('Gagal: ' + error.message, true);
+        if (error) setAuth(authErr(error), true);
       },
       async forgot(fd) {
         const email = String(fd.get('email') || '').trim(); if (!email) return;
         setAuth('Mengirim tautan...');
         const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() });
-        setAuth(error ? 'Gagal: ' + error.message : `Jika ${email} terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Cek email Anda.`, !!error);
+        if (error) return setAuth(authErr(error), true);
+        setAuth(`Jika ${email} terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Cek email Anda (termasuk folder spam).`); startCooldown(60);
       },
       async recovery(fd) {
         const password = String(fd.get('password') || '');
@@ -812,7 +839,7 @@
         if (password !== String(fd.get('password2') || '')) return setAuth('Kata sandi dan konfirmasinya belum sama.', true);
         setAuth('Menyimpan kata sandi baru...');
         const { error } = await sb.auth.updateUser({ password });
-        if (error) return setAuth('Gagal: ' + error.message, true);
+        if (error) return setAuth(authErr(error), true);
         recovering = false; authTab = 'signin'; history.replaceState(null, '', location.pathname + location.search);
         view = 'home'; paintAll(true);
       },
@@ -820,7 +847,8 @@
         const email = String(fd.get('email') || '').trim(); if (!email) return;
         setAuth('Mengirim tautan masuk...');
         const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl() } });
-        setAuth(error ? 'Gagal: ' + error.message : `Tautan masuk dikirim ke ${email}. Buka email Anda lalu klik tautannya.`, !!error);
+        if (error) return setAuth(authErr(error), true);
+        setAuth(`Tautan masuk dikirim ke ${email}. Buka email Anda (cek juga folder spam) lalu klik tautannya.`); startCooldown(60);
       },
       async pw(fd, kind) {
         const email = String(fd.get('email') || '').trim(), password = String(fd.get('password') || '');
@@ -829,11 +857,13 @@
         setAuth(kind === 'signup' ? 'Membuat akun...' : 'Masuk...');
         if (kind === 'signup') {
           const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectUrl() } });
-          if (error) return setAuth('Gagal: ' + error.message, true);
-          setAuth(data.session ? 'Akun dibuat dan Anda sudah masuk.' : `Akun dibuat. Cek email ${email} untuk konfirmasi, lalu masuk.`);
+          if (error) return setAuth(authErr(error), true);
+          if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return setAuth('Email ini sudah terdaftar. Silakan masuk.', true);
+          if (data.session) return setAuth('Akun dibuat dan Anda sudah masuk.');
+          setAuth(`Akun dibuat. Cek email ${email} (termasuk folder spam) untuk konfirmasi, lalu masuk. Tombol dikunci sebentar agar tidak terkirim dua kali.`); startCooldown(60);
         } else {
           const { error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) setAuth('Gagal: ' + error.message, true);
+          if (error) setAuth(authErr(error), true);
         }
       }
     };
@@ -922,7 +952,7 @@
       const gate = isGated() || !authReady;
       lastGate = gate;
       $('#app').hidden = gate; $('#authroot').hidden = !gate;
-      if (gate) { stopAudio(); clearInterval(timerId); timerId = null; $('#authroot').innerHTML = vAuth(); return; }
+      if (gate) { stopAudio(); clearInterval(timerId); timerId = null; $('#authroot').innerHTML = vAuth(); applyCooldown(); return; }
       paintSide(); paintTop();
       const fn = { home: vHome, test: vTest, result: vResult, review: vReview, history: vHistory, insights: vInsights, account: vAccount }[view];
       const html = fn();
